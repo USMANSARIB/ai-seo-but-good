@@ -9,12 +9,12 @@ import random
 import asyncio
 
 # Services
-from app.services.prompt_generator import PromptGenerator
-from app.automation.scan_orchestrator import ScanOrchestrator, ScanConfig
-from app.services.extraction_engine import extract_from_response
-from app.services.som_calculator import calculate_som
-from app.services.competitive_reasoning import analyze_competition
-from app.schemas.prompts import PromptGenerationRequest, PromptGenerationResponse, PromptResponse
+from .services.prompt_generator import PromptGenerator
+from .automation.scan_orchestrator import ScanOrchestrator, ScanConfig
+from .services.extraction_engine import extract_from_response
+from .services.som_calculator import calculate_som
+from .services.competitive_reasoning import analyze_competition
+from .schemas.prompts import PromptGenerationRequest, PromptGenerationResponse, PromptResponse
 
 # Create Tables
 Base.metadata.create_all(bind=engine)
@@ -359,4 +359,65 @@ def generate_minimal_prompts(
             for p in generated
         ],
         "total_count": len(generated)
+    }
+
+@app.get("/scans/recent")
+def get_recent_scans(db: Session = Depends(get_db)):
+    """List recent scan jobs for selection in UI"""
+    jobs = db.query(models.ScanJob).order_by(models.ScanJob.created_at.desc()).limit(10).all()
+    
+    return {
+        "scans": [
+            {
+                "id": j.id,
+                "status": j.status,
+                "created_at": j.created_at,
+                "prompt_count": len(j.executions) if j.executions else 0,
+                "results": [
+                    {
+                        "id": r.id,
+                        "model": r.model_name
+                    }
+                    for r in j.results
+                ]
+            }
+            for j in jobs
+        ]
+    }
+
+# --- Overlay & Causal Analysis Endpoints (Phase 2) ---
+from .services.overlay_engine import OverlayEngine
+
+@app.post("/analysis/trigger/{scan_result_id}")
+def trigger_overlay_analysis(scan_result_id: str, db: Session = Depends(get_db)):
+    """
+    Trigger the Causal Overlay analysis for a specific scan result.
+    Run strictly as an additive, post-scan process.
+    """
+    engine = OverlayEngine(db)
+    results = engine.run_analysis(scan_result_id)
+    return {"message": "Analysis completed", "results_count": len(results), "results": results}
+
+@app.get("/analysis/results/{scan_result_id}")
+def get_overlay_results(scan_result_id: str, db: Session = Depends(get_db)):
+    """
+    Retrieve stored overlay analysis results for a scan result.
+    """
+    results = db.query(models.OverlayAnalysis).filter(
+        models.OverlayAnalysis.scan_result_id == scan_result_id
+    ).all()
+    
+    return {
+        "scan_result_id": scan_result_id,
+        "count": len(results),
+        "analyses": [
+            {
+                "engine": r.engine_name,
+                "target": r.target_brand_name,
+                "classification": r.classification,
+                "data": r.output_payload,
+                "created_at": r.created_at
+            }
+            for r in results
+        ]
     }

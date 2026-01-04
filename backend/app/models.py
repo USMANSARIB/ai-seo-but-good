@@ -122,3 +122,43 @@ class SoMSnapshot(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     
     job = relationship("ScanJob", back_populates="snapshots")
+
+class CitationContent(Base):
+    """
+    Stores cached content of cited URLs for overlay analysis.
+    Overlay reads this, but does not fetch it (separation of concerns).
+    """
+    __tablename__ = "citation_contents"
+    url = Column(String, primary_key=True)
+    domain = Column(String)
+    text_content = Column(Text) # Extracted text
+    html_content = Column(Text) # Raw HTML (truncated if needed)
+    fetched_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class OverlayAnalysis(Base):
+    """
+    Stores the output of the Causal Overlay engines.
+    Strictly additive, explanatory, and non-authoritative.
+    """
+    __tablename__ = "overlay_analyses"
+    id = Column(String, primary_key=True, default=generate_uuid)
+    scan_result_id = Column(String, ForeignKey("scan_results.id"))
+    
+    # Engine Identity
+    engine_name = Column(String, nullable=False) # information_gain, structural_bias, etc.
+    
+    # Target Context (what is being explained?)
+    target_brand_name = Column(String, nullable=True) # e.g., "Competitor A"
+    target_url = Column(String, nullable=True) # If analysis is specific to a URL
+    
+    # The Analysis Output (JSON)
+    # Must strictly follow the engine output schemas
+    output_payload = Column(JSON, nullable=False)
+    
+    # Mandatory Compliance Field
+    classification = Column(String, default="explanatory_not_authoritative", nullable=False)
+    
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    
+    # Relationship
+    scan_result = relationship("ScanResult")

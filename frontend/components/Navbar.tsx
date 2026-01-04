@@ -25,6 +25,9 @@ export default function Navbar() {
                     <Link href="/dashboard" className="text-sm text-text-secondary hover:text-text-primary transition-colors">
                         Dashboard
                     </Link>
+                    <Link href="/analysis" className="text-sm text-text-secondary hover:text-text-primary transition-colors">
+                        Analysis <span className="text-[10px] bg-text-primary text-background px-1 ml-1 rounded">BETA</span>
+                    </Link>
                 </div>
 
                 {/* CTA */}

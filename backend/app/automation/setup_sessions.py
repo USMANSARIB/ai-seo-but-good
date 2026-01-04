@@ -9,7 +9,7 @@ Usage:
 """
 
 import asyncio
-from app.automation.session_manager import SessionManager
+from .session_manager import SessionManager
 
 
 async def main():
