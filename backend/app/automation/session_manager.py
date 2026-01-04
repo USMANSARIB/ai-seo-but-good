@@ -38,15 +38,17 @@ MODEL_CONFIGS = {
     "chatgpt": SessionConfig(
         name="chatgpt",
         url="https://chatgpt.com",
-        login_check_selector='[data-testid="profile-button"], button[aria-label*="Open"]',
-        input_selector='#prompt-textarea, textarea[placeholder*="Message"]',
-        submit_selector='button[data-testid="send-button"], button[aria-label="Send"]',
+        # Check for profile OR the input box (which means ready to chat)
+        login_check_selector='[data-testid="profile-button"], #prompt-textarea',
+        input_selector='#prompt-textarea',
+        submit_selector='button[data-testid="send-button"]',
         response_selector='[data-message-author-role="assistant"]'
     ),
     "gemini": SessionConfig(
         name="gemini",
         url="https://gemini.google.com",
-        login_check_selector='[data-user-email], img[alt*="Google Account"]',
+        # Google account image or the input area
+        login_check_selector='img[alt*="Google Account"], .ql-editor, rich-textarea',
         input_selector='rich-textarea, .ql-editor, textarea',
         submit_selector='button[aria-label*="Send"], .send-button',
         response_selector='.model-response-text, .response-content'
@@ -54,7 +56,8 @@ MODEL_CONFIGS = {
     "perplexity": SessionConfig(
         name="perplexity",
         url="https://www.perplexity.ai",
-        login_check_selector='[data-testid="user-menu"], .user-avatar',
+        # User menu or input box
+        login_check_selector='[data-testid="user-menu"], .user-avatar, textarea[placeholder*="Ask"]',
         input_selector='textarea[placeholder*="Ask"]',
         submit_selector='button[aria-label*="Submit"], button[type="submit"]',
         response_selector='.prose, .answer-content'

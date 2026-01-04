@@ -14,12 +14,14 @@ export default function ScanPage() {
     const [logs, setLogs] = useState<string[]>([]);
     const [orgId, setOrgId] = useState<string | null>(null);
     const [brandInfo, setBrandInfo] = useState<{name: string, competitors: string[]}>({ name: "Loading...", competitors: [] });
+    const [sessionStatus, setSessionStatus] = useState<{[key: string]: boolean}>({});
     
     // Polling ref to clear interval
     const pollInterval = useRef<NodeJS.Timeout | null>(null);
 
-    // Load Config on Mount
+    // Load Config & Session Status on Mount
     useEffect(() => {
+        // Fetch Config
         fetch(`${API_BASE}/config`)
             .then(res => res.json())
             .then(data => {
@@ -31,6 +33,14 @@ export default function ScanPage() {
                 }
             })
             .catch(err => console.error("Failed to load config:", err));
+
+        // Fetch Session Status
+        fetch(`${API_BASE}/sessions/status`)
+            .then(res => res.json())
+            .then(data => {
+                setSessionStatus(data.sessions || {});
+            })
+            .catch(err => console.error("Failed to load session status:", err));
     }, []);
 
     // Polling Logic
@@ -123,6 +133,21 @@ export default function ScanPage() {
                         >
                             ← Back to Dashboard
                         </Link>
+                    </div>
+
+                    {/* Model Status Indicators */}
+                    <div className="grid grid-cols-3 gap-4 mb-8">
+                        {["chatgpt", "gemini", "perplexity"].map(model => (
+                            <div key={model} className="border border-border bg-surface p-4 flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                    <div className={`w-2 h-2 rounded-full ${sessionStatus[model] ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]' : 'bg-red-500'}`} />
+                                    <span className="capitalize font-mono text-sm text-text-primary">{model}</span>
+                                </div>
+                                <span className={`text-xs ${sessionStatus[model] ? 'text-green-500' : 'text-text-secondary'}`}>
+                                    {sessionStatus[model] ? 'Ready' : 'Offline'}
+                                </span>
+                            </div>
+                        ))}
                     </div>
 
                     {/* Scan Control */}

@@ -84,8 +84,37 @@ async def run_scan_worker(job_id: str, prompts: List[Any], model_names: List[str
     finally:
         db.close()
 
-# --- API Endpoints ---
+import os
+from pathlib import Path
 
+# ... (existing imports)
+
+# --- Session Status Endpoint ---
+@app.get("/sessions/status")
+def get_session_status():
+    """Check which models have saved sessions"""
+    # Assuming sessions are stored in "sessions/" relative to project root or backend
+    # Based on SessionManager, it's in project_root/sessions
+    
+    # We need to find the project root. 
+    # Current file is backend/app/main.py
+    # SessionManager says: Path(__file__).parent.parent.parent / "sessions"
+    # So: backend/app/ -> backend/ -> root/ -> sessions/
+    
+    base_dir = Path(__file__).resolve().parent.parent.parent
+    session_dir = base_dir / "sessions"
+    
+    models = ["chatgpt", "gemini", "perplexity"]
+    status = {}
+    
+    for model in models:
+        # Check if file exists and is not empty
+        file_path = session_dir / f"{model}_session"
+        status[model] = file_path.exists() and file_path.stat().st_size > 0
+        
+    return {"sessions": status}
+
+# --- API Endpoints ---
 @app.get("/health")
 def health_check():
     return {"status": "healthy", "mode": "observational"}
