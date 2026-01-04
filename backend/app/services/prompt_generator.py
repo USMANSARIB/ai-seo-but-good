@@ -14,16 +14,19 @@ Design Principles:
 from typing import List, Dict, Optional
 from dataclasses import dataclass
 import uuid
+from sqlalchemy.orm import Session
+from ..models import Prompt as DBPrompt, PromptTemplate as DBPromptTemplate
 
 
 @dataclass
 class PromptTemplate:
-    """A template for generating prompts"""
+    """A template for generating prompts (Legacy/Memory DTO)"""
     category: str
     template: str
     industry: str
     region: str
     weight: float
+    id: Optional[str] = None
 
 
 @dataclass
@@ -36,19 +39,15 @@ class GeneratedPrompt:
     region: str
     weight: float
     variables: Dict[str, str]
+    template_id: Optional[str] = None
 
 
 class PromptGenerator:
     """
     Generates prompts from templates and context.
-    
-    Example:
-        Template: "Best {product_category}"
-        Context: {"product_category": "CRM"}
-        Output: "Best CRM"
     """
     
-    # Default templates (can be overridden from DB)
+    # Default templates (fallback)
     DEFAULT_TEMPLATES = [
         PromptTemplate("best_x", "Best {product_category}", "general", "global", 1.0),
         PromptTemplate("best_x", "Best {product_category} for small teams", "general", "global", 1.0),
@@ -60,31 +59,46 @@ class PromptGenerator:
         PromptTemplate("comparison", "{brand_name} vs {competitor_name}", "general", "global", 0.9),
     ]
     
-    def __init__(self, templates: Optional[List[PromptTemplate]] = None):
-        self.templates = templates or self.DEFAULT_TEMPLATES
+    def __init__(self, db: Optional[Session] = None, templates: Optional[List[PromptTemplate]] = None):
+        self.db = db
+        self.templates = templates or self._load_templates()
     
+    def _load_templates(self) -> List[PromptTemplate]:
+        """Load templates from DB or use defaults"""
+        # If DB is provided, try to load from there
+        if self.db:
+            try:
+                db_templates = self.db.query(DBPromptTemplate).all()
+                if db_templates:
+                    return [
+                        PromptTemplate(
+                            category=t.category,
+                            template=t.template,
+                            industry=t.industry,
+                            region=t.region,
+                            weight=t.weight,
+                            id=t.id
+                        ) for t in db_templates
+                    ]
+            except Exception:
+                # Fallback if DB query fails (or table doesn't exist yet in tests)
+                pass
+        
+        return self.DEFAULT_TEMPLATES
+
     def generate_prompts(
         self,
         brand_name: str,
         product_category: str,
         competitors: List[str],
+        organization_id: Optional[str] = None,
         industry: str = "general",
         regions: List[str] = ["global"],
-        max_prompts: int = 200
+        max_prompts: int = 200,
+        save_to_db: bool = True
     ) -> List[GeneratedPrompt]:
         """
-        Generate prompts for a brand.
-        
-        Args:
-            brand_name: The brand to track (e.g., "HubSpot")
-            product_category: What they make (e.g., "CRM")
-            competitors: List of competitor names
-            industry: Industry filter
-            regions: Regions to target
-            max_prompts: Maximum prompts to generate
-        
-        Returns:
-            List of generated prompts, prioritized by weight
+        Generate prompts for a brand and optionally save to DB.
         """
         generated = []
         
@@ -108,7 +122,28 @@ class PromptGenerator:
         
         # Sort by weight (descending) and limit
         generated.sort(key=lambda p: p.weight, reverse=True)
-        return generated[:max_prompts]
+        final_prompts = generated[:max_prompts]
+        
+        if save_to_db and self.db and organization_id:
+            self._save_prompts(final_prompts, organization_id)
+            
+        return final_prompts
+
+    def _save_prompts(self, prompts: List[GeneratedPrompt], organization_id: str):
+        """Persist generated prompts to the database"""
+        for p in prompts:
+            db_prompt = DBPrompt(
+                id=p.id,
+                organization_id=organization_id,
+                query_text=p.query_text,
+                industry=p.industry,
+                category=p.category,
+                weight=p.weight,
+                template_id=p.template_id,
+                is_active=True
+            )
+            self.db.add(db_prompt)
+        self.db.commit()
     
     def _expand_template(
         self,
@@ -145,7 +180,8 @@ class PromptGenerator:
                 industry=template.industry,
                 region=template.region,
                 weight=template.weight,
-                variables=variables
+                variables=variables,
+                template_id=template.id
             )
             prompts.append(prompt)
         
@@ -166,12 +202,13 @@ class PromptGenerator:
             if t.weight >= 0.9  # Only high-priority templates
         ]
         
-        temp_gen = PromptGenerator(essential_templates)
+        temp_gen = PromptGenerator(templates=essential_templates)
         return temp_gen.generate_prompts(
             brand_name=brand_name,
             product_category=product_category,
             competitors=competitors,
-            max_prompts=20
+            max_prompts=20,
+            save_to_db=False # Don't save minimal set by default
         )
 
 

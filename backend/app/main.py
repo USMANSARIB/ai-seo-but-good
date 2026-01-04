@@ -1,11 +1,20 @@
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
-from .database import engine, Base, get_db
+from .database import engine, Base, get_db, SessionLocal
 from . import models
 from pydantic import BaseModel
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 import random
+import asyncio
+
+# Services
+from app.services.prompt_generator import PromptGenerator
+from app.automation.scan_orchestrator import ScanOrchestrator, ScanConfig
+from app.services.extraction_engine import extract_from_response
+from app.services.som_calculator import calculate_som
+from app.services.competitive_reasoning import analyze_competition
+from app.schemas.prompts import PromptGenerationRequest, PromptGenerationResponse, PromptResponse
 
 # Create Tables
 Base.metadata.create_all(bind=engine)
@@ -23,16 +32,57 @@ app.add_middleware(
 
 # --- Pydantic Schemas ---
 class BrandCreate(BaseModel):
-    name: String
-    domain: String
+    name: str
+    domain: str
     is_competitor: bool = False
 
 class PromptCreate(BaseModel):
-    query_text: String
+    query_text: str
     industry: Optional[str] = None
 
 class ScanRequest(BaseModel):
     organization_id: str
+    models: List[str] = ["chatgpt"] # Default to just one for safety
+
+class ScanStatusResponse(BaseModel):
+    job_id: str
+    status: str
+    completed: int
+    total: int
+    current_model: Optional[str] = None
+    results: List[Dict[str, Any]] = []
+
+# --- Background Tasks ---
+
+async def run_scan_worker(job_id: str, prompts: List[Any], model_names: List[str]):
+    """Background worker to run the scan"""
+    db = SessionLocal()
+    try:
+        orchestrator = ScanOrchestrator(db=db)
+        # Initialize browser (headless=True for server)
+        await orchestrator.initialize(headless=True)
+        
+        # Verify/Login to models (Mock login check for now if cookies not set)
+        # In real usage, you'd need the browser context with cookies.
+        
+        config = ScanConfig(
+            models=model_names,
+            max_prompts=len(prompts),
+            retry_count=2
+        )
+        
+        await orchestrator.run_scan(prompts, config, job_id=job_id)
+        await orchestrator.close()
+        
+    except Exception as e:
+        print(f"Scan Worker Failed: {e}")
+        # Update job status to failed
+        job = db.query(models.ScanJob).filter(models.ScanJob.id == job_id).first()
+        if job:
+            job.status = "failed"
+            db.commit()
+    finally:
+        db.close()
 
 # --- API Endpoints ---
 
@@ -98,15 +148,79 @@ def get_stats(db: Session = Depends(get_db)):
     }
 
 @app.post("/scan/start")
-def start_scan(request: ScanRequest, db: Session = Depends(get_db)):
-    """Simulate a scan job"""
-    # In a real app, this triggers a background worker (Celery/Temporal).
-    # Here we mock immediate results for the demo.
+def start_scan(request: ScanRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+    """Start a real scan job in the background"""
+    
+    # 1. Create Job Entry
+    job = models.ScanJob(
+        organization_id=request.organization_id,
+        status="pending"
+    )
+    db.add(job)
+    db.commit()
+    db.refresh(job)
+    
+    # 2. Get Prompts (Active ones)
+    prompts = db.query(models.Prompt).filter_by(
+        organization_id=request.organization_id,
+        is_active=True
+    ).all()
+    
+    if not prompts:
+        # Fallback: Generate minimal prompts if none exist
+        # This prevents the "scan does nothing" error for new users
+        # Fetch brand info
+        brand = db.query(models.Brand).filter_by(organization_id=request.organization_id, is_competitor=False).first()
+        comps = db.query(models.Brand).filter_by(organization_id=request.organization_id, is_competitor=True).all()
+        
+        if brand:
+            gen = PromptGenerator(db)
+            prompts = gen.generate_prompts(
+                brand_name=brand.name,
+                product_category=brand.industry or "Software",
+                competitors=[c.name for c in comps],
+                organization_id=request.organization_id,
+                max_prompts=10,
+                save_to_db=True
+            )
+    
+    # 3. Queue Background Task
+    # We pass the prompt objects (or their data) to the worker
+    background_tasks.add_task(run_scan_worker, job.id, prompts, request.models)
     
     return {
-        "job_id": "job_mock_" + str(random.randint(1000, 9999)),
-        "status": "started",
-        "message": "Scanning across GPT-4, Gemini, and Perplexity..."
+        "job_id": job.id,
+        "status": "pending",
+        "prompt_count": len(prompts),
+        "message": f"Scan started with {len(prompts)} prompts across {request.models}"
+    }
+
+@app.get("/scan/{job_id}/status")
+def get_scan_status(job_id: str, db: Session = Depends(get_db)):
+    """Poll scan status"""
+    job = db.query(models.ScanJob).filter(models.ScanJob.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    
+    # Calculate progress
+    total = len(job.executions) if job.executions else 0
+    completed = len([e for e in job.executions if e.status in ['completed', 'failed']]) if job.executions else 0
+    
+    # Get latest results
+    results = [
+        {
+            "model": r.model_name,
+            "response_preview": r.raw_response[:100] + "..." if r.raw_response else ""
+        }
+        for r in job.results[-5:] # Last 5
+    ]
+    
+    return {
+        "job_id": job.id,
+        "status": job.status,
+        "completed": completed,
+        "total": total,
+        "results": results
     }
 
 @app.get("/config")
@@ -124,10 +238,6 @@ def get_config(db: Session = Depends(get_db)):
 
 
 # --- Intelligence Engine Endpoints ---
-from typing import Dict
-from app.services.extraction_engine import extract_from_response
-from app.services.som_calculator import calculate_som
-from app.services.competitive_reasoning import analyze_competition
 
 class AnalysisRequest(BaseModel):
     response_text: str
@@ -175,9 +285,6 @@ def generate_insights(request: InsightRequest):
 
 # --- Prompt Generation Endpoints ---
 
-from app.services.prompt_generator import PromptGenerator
-from app.schemas.prompts import PromptGenerationRequest, PromptGenerationResponse, PromptResponse
-
 @app.post("/prompts/generate", response_model=PromptGenerationResponse)
 def generate_prompts(request: PromptGenerationRequest, db: Session = Depends(get_db)):
     """
@@ -185,7 +292,13 @@ def generate_prompts(request: PromptGenerationRequest, db: Session = Depends(get
     
     This is Phase 2 of the MVP: Prompt Intelligence Engine.
     """
-    generator = PromptGenerator()
+    generator = PromptGenerator(db)
+    
+    # Get Organization ID (For MVP assuming single org or from headers, but let's just query first)
+    # Ideally request should have org_id, but prompt schema might not have it.
+    # We'll fetch the first org.
+    org = db.query(models.Organization).first()
+    org_id = org.id if org else None
     
     generated = generator.generate_prompts(
         brand_name=request.brand_name,
@@ -193,7 +306,9 @@ def generate_prompts(request: PromptGenerationRequest, db: Session = Depends(get
         competitors=request.competitors,
         industry=request.industry,
         regions=request.regions,
-        max_prompts=request.max_prompts
+        max_prompts=request.max_prompts,
+        organization_id=org_id,
+        save_to_db=True
     )
     
     # Convert to response format
@@ -225,7 +340,7 @@ def generate_minimal_prompts(
     db: Session = Depends(get_db)
 ):
     """Generate a minimal set (~20 prompts) for quick testing"""
-    generator = PromptGenerator()
+    generator = PromptGenerator(db)
     
     generated = generator.generate_minimal_set(
         brand_name=brand_name,

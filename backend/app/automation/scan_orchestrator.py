@@ -15,10 +15,13 @@ Key constraints (MVP):
 """
 
 import asyncio
-from typing import List, Dict, Optional
+from typing import List, Dict, Optional, Union, Any
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
+
+from sqlalchemy.orm import Session
+from ..models import ScanJob, ScanResult, ScanExecution, Prompt as DBPrompt
 
 from .session_manager import SessionManager, HumanBehavior
 from .model_adapters import get_adapter, ModelResponse
@@ -44,6 +47,7 @@ class ScanProgress:
     responses: List[ModelResponse] = field(default_factory=list)
     started_at: Optional[str] = None
     completed_at: Optional[str] = None
+    job_id: Optional[str] = None
     
     @property
     def progress_percentage(self) -> float:
@@ -61,19 +65,16 @@ class ScanConfig:
     delay_between_models_ms: tuple = (10000, 20000)  # Longer delay between model switches
     retry_count: int = 3
     timeout_per_prompt_ms: int = 120000  # 2 minutes max per prompt
+    organization_id: Optional[str] = None
 
 
 class ScanOrchestrator:
     """
-    Orchestrates scanning across AI models.
-    
-    Usage:
-        orchestrator = ScanOrchestrator()
-        await orchestrator.initialize()
-        results = await orchestrator.run_scan(prompts, config)
+    Orchestrates scanning across AI models with DB persistence.
     """
     
-    def __init__(self):
+    def __init__(self, db: Optional[Session] = None):
+        self.db = db
         self.session_manager: Optional[SessionManager] = None
         self.progress: Optional[ScanProgress] = None
         self._cancelled = False
@@ -98,15 +99,17 @@ class ScanOrchestrator:
     
     async def run_scan(
         self,
-        prompts: List[str],
-        config: Optional[ScanConfig] = None
+        prompts: List[Any], # Can be List[GeneratedPrompt] or List[str]
+        config: Optional[ScanConfig] = None,
+        job_id: Optional[str] = None
     ) -> ScanProgress:
         """
         Execute a full scan.
         
         Args:
-            prompts: List of prompt texts to execute
+            prompts: List of GeneratedPrompt objects (preferred) or strings
             config: Scan configuration
+            job_id: Optional existing ScanJob ID
         
         Returns:
             ScanProgress with all results
@@ -114,12 +117,31 @@ class ScanOrchestrator:
         config = config or ScanConfig()
         prompts = prompts[:config.max_prompts]  # Enforce limit
         
+        # Initialize Progress
         self.progress = ScanProgress(
             status=ScanStatus.RUNNING,
             total_prompts=len(prompts) * len(config.models),
             completed_prompts=0,
-            started_at=datetime.now().isoformat()
+            started_at=datetime.now().isoformat(),
+            job_id=job_id
         )
+        
+        # Create or Retrieve DB Job
+        job_db = None
+        if self.db:
+            if job_id:
+                job_db = self.db.query(ScanJob).filter(ScanJob.id == job_id).first()
+                if job_db:
+                    job_db.status = "running"
+                    self.db.commit()
+            elif config.organization_id:
+                job_db = ScanJob(
+                    organization_id=config.organization_id,
+                    status="running"
+                )
+                self.db.add(job_db)
+                self.db.commit()
+                self.progress.job_id = job_db.id
         
         self._cancelled = False
         
@@ -143,23 +165,63 @@ class ScanOrchestrator:
                 adapter = get_adapter(page, model_name)
                 
                 # Execute each prompt
-                for prompt in prompts:
+                for prompt_obj in prompts:
                     if self._cancelled:
                         break
                     
-                    self.progress.current_prompt = prompt[:50] + "..."
+                    # Handle input type
+                    if hasattr(prompt_obj, 'query_text'):
+                        prompt_text = prompt_obj.query_text
+                        prompt_id = prompt_obj.id
+                    else:
+                        prompt_text = str(prompt_obj)
+                        prompt_id = None
+                    
+                    self.progress.current_prompt = prompt_text[:50] + "..."
+                    
+                    # DB: Start Execution
+                    exec_db = None
+                    if self.db and job_db:
+                        exec_db = ScanExecution(
+                            scan_job_id=job_db.id,
+                            prompt_id=prompt_id,
+                            model_name=model_name,
+                            status="running",
+                            started_at=datetime.now()
+                        )
+                        self.db.add(exec_db)
+                        self.db.commit()
                     
                     # Execute with retry
                     response = await self._execute_with_retry(
-                        adapter, prompt, config.retry_count
+                        adapter, prompt_text, config.retry_count
                     )
                     
                     self.progress.responses.append(response)
                     self.progress.completed_prompts += 1
                     
+                    # DB: Update Execution & Result
+                    if self.db and exec_db:
+                        exec_db.status = "completed" if response.success else "failed"
+                        exec_db.completed_at = datetime.now()
+                        if not response.success:
+                            exec_db.error_message = response.error_message
+                        
+                        if response.success:
+                            result_db = ScanResult(
+                                scan_job_id=job_db.id,
+                                prompt_id=prompt_id,
+                                model_name=model_name,
+                                model_provider=model_name, # Map if needed
+                                raw_response=response.response_text
+                            )
+                            self.db.add(result_db)
+                        
+                        self.db.commit()
+                    
                     if not response.success:
                         self.progress.errors.append(
-                            f"[{model_name}] {prompt[:30]}...: {response.error_message}"
+                            f"[{model_name}] {prompt_text[:30]}...: {response.error_message}"
                         )
                     
                     # Human delay between prompts
@@ -176,10 +238,17 @@ class ScanOrchestrator:
                     )
             
             self.progress.status = ScanStatus.COMPLETED
+            if self.db and job_db:
+                job_db.status = "completed"
+                job_db.completed_at = datetime.now()
+                self.db.commit()
             
         except Exception as e:
             self.progress.status = ScanStatus.FAILED
             self.progress.errors.append(f"Fatal error: {str(e)}")
+            if self.db and job_db:
+                job_db.status = "failed"
+                self.db.commit()
         
         self.progress.completed_at = datetime.now().isoformat()
         self.progress.current_prompt = None

@@ -1,120 +1,167 @@
-# ModelScope AI 📊
-### The "Google Search Console" for AI Recommendations.
+# SEO Bodyguard (ModelScope AI)
+### The "Google Search Console" for the Generative Web.
 
-ModelScope AI is a **GEO (Generative Engine Optimization)** and **Share-of-Model (SoM)** intelligence platform. It measures how often AI models like GPT-4, Gemini, and Perplexity recommend your brand and explains exactly *why* competitors might be winning the narrative.
+![License](https://img.shields.io/badge/license-MIT-blue.svg)
+![Status](https://img.shields.io/badge/status-MVP-success.svg)
+![Python](https://img.shields.io/badge/python-3.10+-blue.svg)
+![Next.js](https://img.shields.io/badge/next.js-14-black.svg)
+
+**SEO Bodyguard** is a premier intelligence platform for **Generative Engine Optimization (GEO)** and **Share-of-Model (SoM)** tracking. It quantifies your brand's visibility across AI models (GPT-4, Gemini, Perplexity, Claude) and reverse-engineers the "why" behind their recommendations.
+
+> **Why this matters:** 60% of product discovery is shifting to AI chat. Traditional SEO tools are blind here. SEO Bodyguard gives you eyes.
 
 ---
 
-## 🧱 Core Principles
-- **Measure Visibility**: quantify your brand's presence in the AI-first discovery era.
-- **Explain Recommendations**: Move beyond "if" you are mentioned to "why" you are recommended.
-- **Data Moat**: Build a historical record of AI sentiment and citation patterns.
-- **Human-Centric Automation**: Safety-first browser automation that simulates real buyer behavior.
+## 🏗️ Architecture Overview
+
+The system follows a decoupled Service-Oriented Architecture (SOA) designed for stability and observability.
+
+```mermaid
+graph LR
+    User(Frontend) -- REST API --> API(FastAPI Gateway)
+    API -- Job Queue --> Orchestrator(Scan Orchestrator)
+    Orchestrator --> PromptEngine(Prompt Generator)
+    Orchestrator --> Automation(Playwright Layer)
+    Automation -- "Human-like Queries" --> Models{AI Models}
+    Models -- HTML/Text --> Extraction(Extraction Engine)
+    Extraction --> DB[(Database)]
+    DB --> Insights(Insight Engine)
+    Insights -- JSON --> User
+```
 
 ---
 
 ## 🚀 Key Features
 
 ### 🧠 Prompt Intelligence Engine
-Generates 50–200 high-intent buyer prompts based on industry, region, and product category.
-- **Categories**: "Best X", "X alternatives", "X for [Segment]".
-- **Logic**: Controlled permutations to ensure high coverage without prompt explosion.
+*   **Smart Permutations:** Generates 50–200 high-intent buyer prompts based on your industry and competitors.
+*   **Context Aware:** Creates "Best X", "X vs Y", and "X for [Use Case]" variations automatically.
 
 ### 👁️ Multi-Model Observation Layer
-Uses Playwright UI automation to query AI models directly, bypassing API limitations and capturing the exact experience a user sees.
-- **Models**: GPT-4, Gemini, Perplexity.
-- **Human-Like**: Sequential execution with random delays and variable typing speeds to ensure session longevity.
+*   **True User Emulation:** Uses Playwright to interact with AI models exactly like a human user.
+*   **Anti-Detection:** Implements variable typing speeds, random delays, and human-like cursor movements.
 
-### 🔍 Recommendation Extraction Engine
-Rule-based extraction of brand signals from raw AI text.
-- **Signals**: Mention order, recommendation strength (High/Medium/Low), and visible citations.
-- **Stability**: No ML black boxes; deterministic scoring logic based on structural patterns.
+### 🔍 Deep Signal Extraction
+*   **Deterministic Parsing:** Extracts brand mentions, rank positions, and sentiment without ML black boxes.
+*   **Citation Tracking:** Identifies exactly which sources (URLs) the AI uses to back up its claims.
 
-### 📉 Share of Model (SoM) Calculator
-Aggregates signal data into a single "Visibility Score".
-- **Granularity**: Model-specific breakdown and time-based snapshots.
-- **Moat**: Compare your current scan results against historical performance.
-
-### 💡 Competitive Reasoning Engine
-Professional-grade analysis of competitive dynamics.
-- **Gap Detection**: Identifies citation frequency gaps and narrative mismatches.
-- **Actionable Insights**: Tells you exactly what content to create (e.g., "AI cites GitHub repos more for this category").
+### 📉 Share of Model (SoM) Analytics
+*   **Visibility Score:** A single metric to track your dominance across all AI models.
+*   **Competitive Gap:** See exactly where competitors are winning and the specific narratives they own.
 
 ---
 
-## 🏗️ Architecture: Step-by-Step Data Flow
+## 🛠️ Technology Stack
 
-```mermaid
-graph TD
-    User([Founder/Marketer]) --> Onboarding[Next.js Onboarding]
-    Onboarding --> PromptEngine[Prompt Intelligence Engine]
-    PromptEngine --> Playwright[Playwright Observation Layer]
-    Playwright --> ModelUI{GPT / Gemini / PPLX}
-    ModelUI --> ResponseCapture[Raw Text Capture]
-    ResponseCapture --> Extraction[Extraction Engine]
-    Extraction --> SoMCalc[SoM Calculator]
-    SoMCalc --> Reasoning[Competitive Reasoning Engine]
-    Reasoning --> Dashboard[Executive Dashboard]
-```
-
----
-
-## 🛠️ Tech Stack
-
-- **Frontend**: Next.js 16 (App Router), Tailwind CSS, Recharts, Framer Motion.
-- **Backend**: FastAPI, Playwright (Python), SQLAlchemy, Pydantic.
-- **Database**: PostgreSQL (Production), SQLite (Development).
-- **Design**: Industrial Minimalist (Black, Silver, Grey palette).
+| Component | Technology | Description |
+| :--- | :--- | :--- |
+| **Frontend** | **Next.js 14** | App Router, Server Components, TypeScript. |
+| **Styling** | **Tailwind CSS** | Industrial minimalist design system. |
+| **Backend** | **FastAPI** | High-performance async Python API. |
+| **Database** | **SQLite / Postgres** | SQLAlchemy ORM with Pydantic schemas. |
+| **Automation** | **Playwright** | Headless browser automation for model interaction. |
+| **Visualization**| **Recharts** | Responsive charts for SoM trends. |
 
 ---
 
 ## 🚦 Getting Started
 
 ### Prerequisites
-- Python 3.10+
-- Node.js 18+
-- Playwright Browser Binaries
+*   Python 3.10+
+*   Node.js 18+
+*   Git
 
-### Installation
+### 1. Installation
 
-1. **Clone the Repo**
-   ```bash
-   git clone https://github.com/your-username/modelscope-ai.git
-   cd modelscope-ai
-   ```
+```bash
+# Clone the repository
+git clone https://github.com/your-username/seobodyguard.git
+cd seobodyguard
 
-2. **Setup Backend**
-   ```bash
-   cd backend
-   pip install -r requirements.txt
-   playwright install chromium
-   uvicorn app.main:app --reload
-   ```
+# --- Backend Setup ---
+cd backend
+python -m venv venv
+# Windows: venv\Scripts\activate | Mac/Linux: source venv/bin/activate
+pip install -r requirements.txt
+playwright install chromium
 
-3. **Setup Frontend**
-   ```bash
-   cd ../frontend
-   npm install
-   npm run dev
-   ```
+# --- Frontend Setup ---
+cd ../frontend
+npm install
+```
 
-4. **Initialize Observation Sessions**
-   ```bash
-   cd ../backend
-   python app/automation/setup_sessions.py
-   ```
-   *Follow the prompts to log in to GPT/Gemini/Perplexity to save your sessions.*
+### 2. Configuration & Seeding
+Initialize the database with demo data and configuration.
+
+```bash
+# From the root directory (ensure backend venv is active)
+python backend/init_db_v2.py
+```
+
+### 3. Running the Application
+
+**Option A: Developer Mode (Two Terminals)**
+
+*Terminal 1 (Backend):*
+```bash
+python -m uvicorn backend.app.main:app --reload --port 8000
+```
+
+*Terminal 2 (Frontend):*
+```bash
+cd frontend
+npm run dev
+```
+
+**Option B: Production Build**
+*(See `docs/deployment.md` for Docker instructions)*
 
 ---
 
-## 🔒 Security & Performance
-- **Zero Raw Data Exposure**: No raw AI response text is stored publicly; only extracted signals.
-- **Safety**: Built-in `HumanBehavior` class to prevent automated detection and rate-limiting.
-- **Concurrency**: Sequential execution enforces safety over speed (MVP).
+## 🧪 Testing & Verification
+
+We maintain a suite of unit and integration tests to ensure system stability.
+
+```bash
+# Run Unit Tests
+pytest backend/tests
+
+# Run End-to-End MVP Flow Verification
+python tests/verify_mvp_flow.py
+```
 
 ---
 
-## 🏁 Final Verdict
-AI is choosing winners right now. ModelScope AI tells you if it's choosing you, and why it's choosing them.
+## 📂 Project Structure
 
-**Built for the AI-first discovery era.**
+```text
+seobodyguard/
+├── backend/
+│   ├── app/
+│   │   ├── automation/      # Playwright & Scan Logic
+│   │   ├── services/        # Business Logic (Prompts, Extraction)
+│   │   ├── models.py        # Database Schema
+│   │   └── main.py          # API Gateway
+│   └── tests/               # Pytest Suite
+├── frontend/
+│   ├── app/                 # Next.js App Router Pages
+│   └── components/          # Reusable UI Components
+├── docs/                    # Technical Documentation
+└── scripts/                 # Utility Scripts
+```
+
+---
+
+## 🔒 Security & Ethics
+
+*   **Local Execution:** All browser automation runs on your machine or controlled server.
+*   **Rate Limiting:** Strict constraints (`HumanBehavior` class) to respect model provider usage policies.
+*   **Data Privacy:** No personal data is collected. Only public AI responses are analyzed.
+
+---
+
+## 📜 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+**Built for the AI-first era.**
