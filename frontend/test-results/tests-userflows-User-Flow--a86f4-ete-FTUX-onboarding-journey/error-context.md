@@ -1,0 +1,230 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - navigation [ref=e3]:
+      - generic [ref=e4]:
+        - link "MS ModelScope AI" [ref=e5] [cursor=pointer]:
+          - /url: /
+          - generic [ref=e7]: MS
+          - generic [ref=e8]: ModelScope AI
+        - generic [ref=e9]:
+          - link "Features" [ref=e10] [cursor=pointer]:
+            - /url: /#features
+          - link "Pricing" [ref=e11] [cursor=pointer]:
+            - /url: /#pricing
+          - link "Dashboard" [ref=e12] [cursor=pointer]:
+            - /url: /dashboard
+          - link "Action Center" [ref=e13] [cursor=pointer]:
+            - /url: /action-center
+          - link "Analysis BETA" [ref=e14] [cursor=pointer]:
+            - /url: /analysis
+        - generic [ref=e15]:
+          - link "Sign In" [ref=e16] [cursor=pointer]:
+            - /url: /dashboard
+          - link "Start Free" [ref=e17] [cursor=pointer]:
+            - /url: /onboarding
+    - generic [ref=e19]:
+      - generic [ref=e20]: SHARE OF MODEL ANALYTICS
+      - heading "The Google Search Console for AI Recommendations." [level=1] [ref=e21]:
+        - text: The Google Search Console
+        - text: for AI Recommendations.
+      - paragraph [ref=e22]: Measure how often GPT, Gemini, and Perplexity recommend your brand. Understand why competitors win. Take back your AI visibility.
+      - generic [ref=e23]:
+        - link "Start Tracking →" [ref=e24] [cursor=pointer]:
+          - /url: /onboarding
+        - link "View Live Demo" [ref=e25] [cursor=pointer]:
+          - /url: /demo
+    - generic [ref=e27]:
+      - generic [ref=e28]:
+        - generic [ref=e29]: "3"
+        - generic [ref=e30]: AI MODELS TRACKED
+      - generic [ref=e31]:
+        - generic [ref=e32]: 200+
+        - generic [ref=e33]: PROMPTS / SCAN
+      - generic [ref=e34]:
+        - generic [ref=e35]: Real-time
+        - generic [ref=e36]: VISIBILITY METRICS
+      - generic [ref=e37]:
+        - generic [ref=e38]: Why
+        - generic [ref=e39]: COMPETITOR WINS
+    - generic [ref=e41]:
+      - generic [ref=e42]:
+        - heading "What You Get" [level=2] [ref=e43]
+        - paragraph [ref=e44]: Everything you need to understand and improve your AI visibility.
+      - generic [ref=e45]:
+        - generic [ref=e46]:
+          - generic [ref=e48]: 📊
+          - heading "Share of Model (SoM)" [level=3] [ref=e49]
+          - paragraph [ref=e50]: Know exactly what % of AI responses recommend you vs competitors across GPT, Gemini, Perplexity.
+        - generic [ref=e51]:
+          - generic [ref=e53]: 🔍
+          - heading "Competitive Reasoning" [level=3] [ref=e54]
+          - paragraph [ref=e55]: Understand WHY competitors win. See what AI cites for them and what narratives you're missing.
+        - generic [ref=e56]:
+          - generic [ref=e58]: 📈
+          - heading "Historical Tracking" [level=3] [ref=e59]
+          - paragraph [ref=e60]: Track changes over time. See if your content improvements are moving the needle.
+        - generic [ref=e61]:
+          - generic [ref=e63]: 🎯
+          - heading "Buyer-Intent Focus" [level=3] [ref=e64]
+          - paragraph [ref=e65]: "We test prompts that buyers actually ask: \"Best X\", \"X alternatives\", \"X for teams\"."
+        - generic [ref=e66]:
+          - generic [ref=e68]: 💡
+          - heading "Actionable Insights" [level=3] [ref=e69]
+          - paragraph [ref=e70]: "Get specific recommendations: \"Create pricing page\", \"Add GitHub presence\", \"Address Reddit gap\"."
+        - generic [ref=e71]:
+          - generic [ref=e73]: 🏢
+          - heading "Executive Reports" [level=3] [ref=e74]
+          - paragraph [ref=e75]: Share-ready dashboards for leadership. No technical jargon, just visibility metrics that matter.
+    - generic [ref=e77]:
+      - generic [ref=e78]:
+        - heading "How It Works" [level=2] [ref=e79]
+        - paragraph [ref=e80]: From setup to insights in under 24 hours.
+      - generic [ref=e81]:
+        - generic [ref=e82]:
+          - generic [ref=e83]: "1"
+          - heading "Add Your Brand" [level=4] [ref=e84]
+          - paragraph [ref=e85]: Enter your brand, industry, and up to 3 competitors.
+        - generic [ref=e86]:
+          - generic [ref=e87]: "2"
+          - heading "We Scan AI" [level=4] [ref=e88]
+          - paragraph [ref=e89]: Our system queries GPT, Gemini, Perplexity with 200+ buyer-intent prompts.
+        - generic [ref=e90]:
+          - generic [ref=e91]: "3"
+          - heading "Extract Insights" [level=4] [ref=e92]
+          - paragraph [ref=e93]: We analyze mentions, citations, and competitive dynamics.
+        - generic [ref=e94]:
+          - generic [ref=e95]: "4"
+          - heading "Take Action" [level=4] [ref=e96]
+          - paragraph [ref=e97]: Get your SoM score and specific recommendations to improve.
+    - generic [ref=e99]:
+      - generic [ref=e100]:
+        - heading "Simple Pricing" [level=2] [ref=e101]
+        - paragraph [ref=e102]: Start free. Scale as you grow.
+      - generic [ref=e103]:
+        - generic [ref=e104]:
+          - generic [ref=e105]:
+            - heading "Starter" [level=3] [ref=e106]
+            - paragraph [ref=e107]: For individual founders
+          - generic [ref=e108]: $99/month
+          - list [ref=e109]:
+            - listitem [ref=e110]:
+              - generic [ref=e111]: ✓
+              - text: 100 prompts/month
+            - listitem [ref=e112]:
+              - generic [ref=e113]: ✓
+              - text: 3 AI models
+            - listitem [ref=e114]:
+              - generic [ref=e115]: ✓
+              - text: 3 competitors
+            - listitem [ref=e116]:
+              - generic [ref=e117]: ✓
+              - text: Weekly scans
+            - listitem [ref=e118]:
+              - generic [ref=e119]: ✓
+              - text: Basic insights
+          - link "Get Started" [ref=e120] [cursor=pointer]:
+            - /url: /onboarding
+        - generic [ref=e121]:
+          - generic [ref=e122]: POPULAR
+          - generic [ref=e123]:
+            - heading "Growth" [level=3] [ref=e124]
+            - paragraph [ref=e125]: For growing teams
+          - generic [ref=e126]: $499/month
+          - list [ref=e127]:
+            - listitem [ref=e128]:
+              - generic [ref=e129]: ✓
+              - text: 1,000 prompts/month
+            - listitem [ref=e130]:
+              - generic [ref=e131]: ✓
+              - text: 3 AI models
+            - listitem [ref=e132]:
+              - generic [ref=e133]: ✓
+              - text: 5 competitors
+            - listitem [ref=e134]:
+              - generic [ref=e135]: ✓
+              - text: Daily scans
+            - listitem [ref=e136]:
+              - generic [ref=e137]: ✓
+              - text: Competitive reasoning
+            - listitem [ref=e138]:
+              - generic [ref=e139]: ✓
+              - text: Historical tracking
+          - link "Start Free Trial" [ref=e140] [cursor=pointer]:
+            - /url: /onboarding
+        - generic [ref=e141]:
+          - generic [ref=e142]:
+            - heading "Enterprise" [level=3] [ref=e143]
+            - paragraph [ref=e144]: For agencies & large teams
+          - generic [ref=e145]: Custom
+          - list [ref=e146]:
+            - listitem [ref=e147]:
+              - generic [ref=e148]: ✓
+              - text: Unlimited prompts
+            - listitem [ref=e149]:
+              - generic [ref=e150]: ✓
+              - text: All AI models
+            - listitem [ref=e151]:
+              - generic [ref=e152]: ✓
+              - text: Unlimited competitors
+            - listitem [ref=e153]:
+              - generic [ref=e154]: ✓
+              - text: Real-time scans
+            - listitem [ref=e155]:
+              - generic [ref=e156]: ✓
+              - text: White-label reports
+            - listitem [ref=e157]:
+              - generic [ref=e158]: ✓
+              - text: Dedicated support
+            - listitem [ref=e159]:
+              - generic [ref=e160]: ✓
+              - text: API access
+          - link "Contact Sales" [ref=e161] [cursor=pointer]:
+            - /url: /contact
+    - generic [ref=e163]:
+      - heading "Stop Losing to Competitors You Can't See" [level=2] [ref=e164]
+      - paragraph [ref=e165]: AI is choosing winners right now. Find out if it's choosing you.
+      - link "Start Your Free Scan →" [ref=e166] [cursor=pointer]:
+        - /url: /onboarding
+    - contentinfo [ref=e167]:
+      - generic [ref=e168]:
+        - generic [ref=e169]:
+          - generic [ref=e170]:
+            - generic [ref=e171]:
+              - generic [ref=e173]: MS
+              - generic [ref=e174]: ModelScope AI
+            - paragraph [ref=e175]: The Google Search Console for AI. Measure how LLMs recommend your brand.
+            - paragraph [ref=e176]: "SYSTEM STATUS: OPERATIONAL"
+          - generic [ref=e177]:
+            - heading "Product" [level=4] [ref=e178]
+            - list [ref=e179]:
+              - listitem [ref=e180]:
+                - link "Features" [ref=e181] [cursor=pointer]:
+                  - /url: /#features
+              - listitem [ref=e182]:
+                - link "Pricing" [ref=e183] [cursor=pointer]:
+                  - /url: /#pricing
+              - listitem [ref=e184]:
+                - link "Dashboard" [ref=e185] [cursor=pointer]:
+                  - /url: /dashboard
+          - generic [ref=e186]:
+            - heading "Company" [level=4] [ref=e187]
+            - list [ref=e188]:
+              - listitem [ref=e189]:
+                - link "About" [ref=e190] [cursor=pointer]:
+                  - /url: /about
+              - listitem [ref=e191]:
+                - link "Privacy" [ref=e192] [cursor=pointer]:
+                  - /url: /privacy
+              - listitem [ref=e193]:
+                - link "Terms" [ref=e194] [cursor=pointer]:
+                  - /url: /terms
+        - generic [ref=e195]:
+          - paragraph [ref=e196]: © 2026 ModelScope AI. All rights reserved.
+          - paragraph [ref=e197]: Built for the AI-first discovery era.
+  - button "Open Next.js Dev Tools" [ref=e203] [cursor=pointer]:
+    - img [ref=e204]
+  - alert [ref=e207]
+```

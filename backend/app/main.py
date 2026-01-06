@@ -18,6 +18,7 @@ from typing import List, Optional, Dict, Any
 import random
 import traceback
 from datetime import datetime
+from datetime import datetime as dt
 import os
 from pathlib import Path
 
@@ -41,8 +42,7 @@ app = FastAPI(title="ModelScope AI API")
 # Global Exception Handler
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
-    logger.error(f"Global exception: {str(exc)}
-{traceback.format_exc()}")
+    logger.error(f"Global exception: {str(exc)}\n{traceback.format_exc()}")
     return JSONResponse(
         status_code=500,
         content={"message": "Internal Server Error", "details": str(exc)},
@@ -774,6 +774,45 @@ def analyze_hallucinations(request: Dict, db: Session = Depends(get_db)):
     detects = patcher.detect_hallucinations(text)
     
     return {"hallucinations": detects}
+
+@app.post("/citations/fetch")
+async def fetch_citation_content(request: Dict):
+    """
+    Fetches content from cited URLs for causal analysis.
+    Enables understanding of WHY AI models cite specific sources.
+    """
+    from .services.citation_fetcher import CitationContentFetcher
+    
+    urls = request.get("urls", [])
+    brand_name = request.get("brand_name", "")
+    
+    if not urls:
+        raise HTTPException(status_code=400, detail="No URLs provided")
+    
+    fetcher = CitationContentFetcher()
+    
+    # Fetch all citations
+    citation_contents = await fetcher.fetch_multiple_citations(urls)
+    
+    # Analyze each for brand presence if brand_name provided
+    analyzed = []
+    for citation in citation_contents:
+        analysis = {
+            "citation": citation,
+            "brand_analysis": None
+        }
+        
+        if brand_name and citation.get("status") == 200:
+            brand_analysis = fetcher.analyze_citation_for_brand(citation, brand_name)
+            analysis["brand_analysis"] = brand_analysis
+        
+        analyzed.append(analysis)
+    
+    return {
+        "total_urls": len(urls),
+        "successful_fetches": sum(1 for c in citation_contents if c.get("status") == 200),
+        "citations": analyzed
+    }
 
 # --- Prompt Generation Endpoints ---
 

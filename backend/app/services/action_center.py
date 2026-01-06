@@ -105,7 +105,7 @@ class ActionCenter:
 - Name: {name}
 - Domain: {domain}
 - Primary Category: {industry}
-- Last Updated: {datetime.now().date().isoformat()}
+- Last Updated: {datetime.datetime.now().date().isoformat()}
 
 ## Core Narrative
 {name} is a leading provider of {industry} solutions, specializing in the following key areas:

@@ -1,0 +1,101 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - navigation [ref=e3]:
+      - generic [ref=e4]:
+        - link "MS ModelScope AI" [ref=e5] [cursor=pointer]:
+          - /url: /
+          - generic [ref=e7]: MS
+          - generic [ref=e8]: ModelScope AI
+        - generic [ref=e9]:
+          - link "Features" [ref=e10] [cursor=pointer]:
+            - /url: /#features
+          - link "Pricing" [ref=e11] [cursor=pointer]:
+            - /url: /#pricing
+          - link "Dashboard" [ref=e12] [cursor=pointer]:
+            - /url: /dashboard
+          - link "Action Center" [ref=e13] [cursor=pointer]:
+            - /url: /action-center
+          - link "Analysis BETA" [ref=e14] [cursor=pointer]:
+            - /url: /analysis
+        - generic [ref=e15]:
+          - link "Sign In" [ref=e16] [cursor=pointer]:
+            - /url: /dashboard
+          - link "Start Free" [ref=e17] [cursor=pointer]:
+            - /url: /onboarding
+    - generic [ref=e19]:
+      - generic [ref=e20]:
+        - generic [ref=e21]:
+          - heading "Scan Management" [level=1] [ref=e22]
+          - paragraph [ref=e23]: Run and monitor AI visibility scans
+        - link "← Back to Dashboard" [ref=e24] [cursor=pointer]:
+          - /url: /dashboard
+      - generic [ref=e25]:
+        - generic [ref=e26]:
+          - generic [ref=e29]: chatgpt
+          - generic [ref=e30]: Offline
+        - generic [ref=e31]:
+          - generic [ref=e34]: gemini
+          - generic [ref=e35]: Offline
+        - generic [ref=e36]:
+          - generic [ref=e39]: perplexity
+          - generic [ref=e40]: Offline
+      - generic [ref=e41]:
+        - heading "New Scan" [level=2] [ref=e42]
+        - generic [ref=e43]:
+          - paragraph [ref=e44]:
+            - text: This will query GPT, Gemini, and Perplexity with buyer-intent prompts.
+            - text: "Note: Ensure backend is running."
+          - generic [ref=e45]:
+            - generic [ref=e46]:
+              - paragraph [ref=e47]: BRAND
+              - paragraph [ref=e48]: Loading...
+            - generic [ref=e49]:
+              - paragraph [ref=e50]: COMPETITORS
+              - paragraph
+          - button "Start Scan →" [disabled] [ref=e51]
+      - generic [ref=e52]:
+        - heading "Recent Scans" [level=3] [ref=e53]
+        - paragraph [ref=e54]: History integration coming in Phase 3.
+    - contentinfo [ref=e55]:
+      - generic [ref=e56]:
+        - generic [ref=e57]:
+          - generic [ref=e58]:
+            - generic [ref=e59]:
+              - generic [ref=e61]: MS
+              - generic [ref=e62]: ModelScope AI
+            - paragraph [ref=e63]: The Google Search Console for AI. Measure how LLMs recommend your brand.
+            - paragraph [ref=e64]: "SYSTEM STATUS: OPERATIONAL"
+          - generic [ref=e65]:
+            - heading "Product" [level=4] [ref=e66]
+            - list [ref=e67]:
+              - listitem [ref=e68]:
+                - link "Features" [ref=e69] [cursor=pointer]:
+                  - /url: /#features
+              - listitem [ref=e70]:
+                - link "Pricing" [ref=e71] [cursor=pointer]:
+                  - /url: /#pricing
+              - listitem [ref=e72]:
+                - link "Dashboard" [ref=e73] [cursor=pointer]:
+                  - /url: /dashboard
+          - generic [ref=e74]:
+            - heading "Company" [level=4] [ref=e75]
+            - list [ref=e76]:
+              - listitem [ref=e77]:
+                - link "About" [ref=e78] [cursor=pointer]:
+                  - /url: /about
+              - listitem [ref=e79]:
+                - link "Privacy" [ref=e80] [cursor=pointer]:
+                  - /url: /privacy
+              - listitem [ref=e81]:
+                - link "Terms" [ref=e82] [cursor=pointer]:
+                  - /url: /terms
+        - generic [ref=e83]:
+          - paragraph [ref=e84]: © 2026 ModelScope AI. All rights reserved.
+          - paragraph [ref=e85]: Built for the AI-first discovery era.
+  - button "Open Next.js Dev Tools" [ref=e91] [cursor=pointer]:
+    - img [ref=e92]
+  - alert [ref=e95]
+```

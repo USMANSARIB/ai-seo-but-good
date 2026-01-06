@@ -1,0 +1,133 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - generic [ref=e2]:
+    - navigation [ref=e3]:
+      - generic [ref=e4]:
+        - link "MS ModelScope AI" [ref=e5] [cursor=pointer]:
+          - /url: /
+          - generic [ref=e7]: MS
+          - generic [ref=e8]: ModelScope AI
+        - generic [ref=e9]:
+          - link "Features" [ref=e10] [cursor=pointer]:
+            - /url: /#features
+          - link "Pricing" [ref=e11] [cursor=pointer]:
+            - /url: /#pricing
+          - link "Dashboard" [ref=e12] [cursor=pointer]:
+            - /url: /dashboard
+          - link "Action Center" [ref=e13] [cursor=pointer]:
+            - /url: /action-center
+          - link "Analysis BETA" [ref=e14] [cursor=pointer]:
+            - /url: /analysis
+        - generic [ref=e15]:
+          - link "Sign In" [ref=e16] [cursor=pointer]:
+            - /url: /dashboard
+          - link "Start Free" [ref=e17] [cursor=pointer]:
+            - /url: /onboarding
+    - generic [ref=e19]:
+      - generic [ref=e20]:
+        - heading "Action Center" [level=1] [ref=e21]
+        - paragraph [ref=e22]: Prioritized remediation steps to close competitive narrative gaps and optimize for 2026 AI citation patterns.
+      - generic [ref=e23]:
+        - generic [ref=e24]:
+          - heading "Fix-It Checklist" [level=2] [ref=e25]
+          - generic [ref=e27]:
+            - generic [ref=e28]:
+              - generic [ref=e29]:
+                - generic [ref=e30]: CRITICAL
+                - generic [ref=e31]: narrative
+              - 'heading "Fix narrative gap: None" [level=3] [ref=e32]'
+              - paragraph [ref=e33]: Your brand was not mentioned in any AI responses. You have zero visibility.
+              - generic [ref=e34]:
+                - paragraph [ref=e36]: Visibility Impact
+                - generic [ref=e39]:
+                  - paragraph [ref=e40]: Effort
+                  - paragraph [ref=e41]: medium
+            - button "EXECUTE →" [ref=e42]
+          - generic [ref=e44]:
+            - generic [ref=e45]:
+              - generic [ref=e46]:
+                - generic [ref=e47]: HIGH
+                - generic [ref=e48]: technical
+              - heading "Deploy llms.txt at root" [level=3] [ref=e49]
+              - paragraph [ref=e50]: Create a machine-readable llms.txt file to guide AI crawlers and improve citation accuracy.
+              - generic [ref=e51]:
+                - paragraph [ref=e53]: Visibility Impact
+                - generic [ref=e56]:
+                  - paragraph [ref=e57]: Effort
+                  - paragraph [ref=e58]: low
+            - button "EXECUTE →" [ref=e59]
+        - generic [ref=e60]:
+          - generic [ref=e61]:
+            - heading "Strategic Assets" [level=2] [ref=e62]
+            - generic [ref=e63]:
+              - 'button "STANDARD: 2026.01 Generate llms.txt Configure machine-readable guide →" [active] [ref=e64]':
+                - generic [ref=e65]: "STANDARD: 2026.01"
+                - generic [ref=e66]: Generate llms.txt
+                - generic [ref=e67]: Configure machine-readable guide →
+              - generic [ref=e68]:
+                - generic [ref=e69]: COMING SOON
+                - generic [ref=e70]: Knowledge Patching
+                - generic [ref=e71]: Wikipedia/Wikidata authority manager
+          - generic [ref=e72]:
+            - heading "Executive Summary" [level=2] [ref=e73]
+            - generic [ref=e74]:
+              - generic [ref=e75]:
+                - generic [ref=e76]: Total Tasks
+                - generic [ref=e77]: "2"
+              - generic [ref=e78]:
+                - generic [ref=e79]: Critical Items
+                - generic [ref=e80]: "1"
+              - generic [ref=e81]:
+                - generic [ref=e82]: Estimated Lift
+                - generic [ref=e83]: +12.4%
+    - contentinfo [ref=e84]:
+      - generic [ref=e85]:
+        - generic [ref=e86]:
+          - generic [ref=e87]:
+            - generic [ref=e88]:
+              - generic [ref=e90]: MS
+              - generic [ref=e91]: ModelScope AI
+            - paragraph [ref=e92]: The Google Search Console for AI. Measure how LLMs recommend your brand.
+            - paragraph [ref=e93]: "SYSTEM STATUS: OPERATIONAL"
+          - generic [ref=e94]:
+            - heading "Product" [level=4] [ref=e95]
+            - list [ref=e96]:
+              - listitem [ref=e97]:
+                - link "Features" [ref=e98] [cursor=pointer]:
+                  - /url: /#features
+              - listitem [ref=e99]:
+                - link "Pricing" [ref=e100] [cursor=pointer]:
+                  - /url: /#pricing
+              - listitem [ref=e101]:
+                - link "Dashboard" [ref=e102] [cursor=pointer]:
+                  - /url: /dashboard
+          - generic [ref=e103]:
+            - heading "Company" [level=4] [ref=e104]
+            - list [ref=e105]:
+              - listitem [ref=e106]:
+                - link "About" [ref=e107] [cursor=pointer]:
+                  - /url: /about
+              - listitem [ref=e108]:
+                - link "Privacy" [ref=e109] [cursor=pointer]:
+                  - /url: /privacy
+              - listitem [ref=e110]:
+                - link "Terms" [ref=e111] [cursor=pointer]:
+                  - /url: /terms
+        - generic [ref=e112]:
+          - paragraph [ref=e113]: © 2026 ModelScope AI. All rights reserved.
+          - paragraph [ref=e114]: Built for the AI-first discovery era.
+  - generic [ref=e119] [cursor=pointer]:
+    - button "Open Next.js Dev Tools" [ref=e120]:
+      - img [ref=e121]
+    - generic [ref=e124]:
+      - button "Open issues overlay" [ref=e125]:
+        - generic [ref=e126]:
+          - generic [ref=e127]: "0"
+          - generic [ref=e128]: "1"
+        - generic [ref=e129]: Issue
+      - button "Collapse issues badge" [ref=e130]:
+        - img [ref=e131]
+  - alert [ref=e133]
+```

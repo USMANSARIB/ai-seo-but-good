@@ -1,0 +1,113 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - navigation [ref=e3]:
+      - generic [ref=e4]:
+        - link "MS ModelScope AI" [ref=e5] [cursor=pointer]:
+          - /url: /
+          - generic [ref=e7]: MS
+          - generic [ref=e8]: ModelScope AI
+        - generic [ref=e9]:
+          - link "Features" [ref=e10] [cursor=pointer]:
+            - /url: /#features
+          - link "Pricing" [ref=e11] [cursor=pointer]:
+            - /url: /#pricing
+          - link "Dashboard" [ref=e12] [cursor=pointer]:
+            - /url: /dashboard
+          - link "Action Center" [ref=e13] [cursor=pointer]:
+            - /url: /action-center
+          - link "Analysis BETA" [ref=e14] [cursor=pointer]:
+            - /url: /analysis
+        - generic [ref=e15]:
+          - link "Sign In" [ref=e16] [cursor=pointer]:
+            - /url: /dashboard
+          - link "Start Free" [ref=e17] [cursor=pointer]:
+            - /url: /onboarding
+    - generic [ref=e19]:
+      - generic [ref=e20]:
+        - generic [ref=e21]:
+          - heading "ModelScope AI / Dashboard" [level=1] [ref=e22]
+          - paragraph [ref=e23]: Share of Model Intelligence
+        - generic [ref=e24]:
+          - link "New Scan" [ref=e25] [cursor=pointer]:
+            - /url: /scan
+          - link "Settings" [ref=e26] [cursor=pointer]:
+            - /url: /settings
+      - generic [ref=e27]:
+        - button "Overview" [ref=e28]
+        - button "Why We Lose" [ref=e29]
+        - button "Prompt Coverage" [ref=e30]
+      - generic [ref=e31]:
+        - generic [ref=e32]:
+          - paragraph [ref=e33]: YOUR SOM
+          - paragraph [ref=e34]: 0%
+          - paragraph [ref=e35]: ↑ 3.2% from last scan
+        - generic [ref=e36]:
+          - paragraph [ref=e37]: TOP MODEL
+          - paragraph [ref=e38]: None
+          - paragraph [ref=e39]: Best visibility source
+        - generic [ref=e40]:
+          - paragraph [ref=e41]: "#1 COMPETITOR"
+          - paragraph [ref=e42]: UpdatedBrandPowershell
+          - paragraph [ref=e43]: 0% SoM
+        - generic [ref=e44]:
+          - paragraph [ref=e45]: PROMPTS ANALYZED
+          - paragraph [ref=e46]: "9"
+          - paragraph [ref=e47]: "Last scan: 8:37:16 AM"
+      - generic [ref=e48]:
+        - generic [ref=e49]:
+          - heading "Share of Model by AI" [level=3] [ref=e50]
+          - application [ref=e53]
+        - generic [ref=e54]:
+          - heading "Competitor Ranking" [level=3] [ref=e55]
+          - generic [ref=e56]:
+            - generic [ref=e57]:
+              - generic [ref=e58]: Brand
+              - generic [ref=e59]: Share of Model
+              - generic [ref=e60]: Trend (24h)
+            - generic [ref=e62]:
+              - generic [ref=e63]: UpdatedBrandPowershell
+              - generic [ref=e64]: 0%
+              - generic [ref=e65]: +0%
+    - contentinfo [ref=e66]:
+      - generic [ref=e67]:
+        - generic [ref=e68]:
+          - generic [ref=e69]:
+            - generic [ref=e70]:
+              - generic [ref=e72]: MS
+              - generic [ref=e73]: ModelScope AI
+            - paragraph [ref=e74]: The Google Search Console for AI. Measure how LLMs recommend your brand.
+            - paragraph [ref=e75]: "SYSTEM STATUS: OPERATIONAL"
+          - generic [ref=e76]:
+            - heading "Product" [level=4] [ref=e77]
+            - list [ref=e78]:
+              - listitem [ref=e79]:
+                - link "Features" [ref=e80] [cursor=pointer]:
+                  - /url: /#features
+              - listitem [ref=e81]:
+                - link "Pricing" [ref=e82] [cursor=pointer]:
+                  - /url: /#pricing
+              - listitem [ref=e83]:
+                - link "Dashboard" [ref=e84] [cursor=pointer]:
+                  - /url: /dashboard
+          - generic [ref=e85]:
+            - heading "Company" [level=4] [ref=e86]
+            - list [ref=e87]:
+              - listitem [ref=e88]:
+                - link "About" [ref=e89] [cursor=pointer]:
+                  - /url: /about
+              - listitem [ref=e90]:
+                - link "Privacy" [ref=e91] [cursor=pointer]:
+                  - /url: /privacy
+              - listitem [ref=e92]:
+                - link "Terms" [ref=e93] [cursor=pointer]:
+                  - /url: /terms
+        - generic [ref=e94]:
+          - paragraph [ref=e95]: © 2026 ModelScope AI. All rights reserved.
+          - paragraph [ref=e96]: Built for the AI-first discovery era.
+  - button "Open Next.js Dev Tools" [ref=e102] [cursor=pointer]:
+    - img [ref=e103]
+  - alert [ref=e106]
+```
