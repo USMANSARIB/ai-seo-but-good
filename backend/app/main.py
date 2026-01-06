@@ -17,7 +17,7 @@ from pydantic import BaseModel
 from typing import List, Optional, Dict, Any
 import random
 import traceback
-from datetime import datetime
+from datetime import datetime, timedelta
 from datetime import datetime as dt
 import os
 from pathlib import Path
@@ -813,6 +813,49 @@ async def fetch_citation_content(request: Dict):
         "successful_fetches": sum(1 for c in citation_contents if c.get("status") == 200),
         "citations": analyzed
     }
+
+@app.get("/attribution/report")
+def get_attribution_report(db: Session = Depends(get_db)):
+    """
+    Get the full Revenue Attribution Report.
+    Combines Direct Traffic, UTM Referrals, CRM Leads, and Search Halo.
+    """
+    from .services.attribution.connectors import GA4Connector, CRMConnector
+    from .services.attribution.engine import AttributionEngine
+    
+    # 1. Fetch Organization Context
+    org = db.query(models.Organization).first()
+    if not org:
+         raise HTTPException(status_code=404, detail="Organization not found")
+         
+    my_brand = db.query(models.Brand).filter_by(organization_id=org.id, is_competitor=False).first()
+    
+    # 2. Initialize Connectors (with mock creds for now)
+    ga4 = GA4Connector()
+    crm = CRMConnector()
+    engine = AttributionEngine(ga4, crm)
+    
+    # 3. Get Recent Scans for correlation
+    # We want scans from last 30 days that had good performance
+    thirty_days_ago = datetime.now() - timedelta(days=30)
+    recent_jobs = db.query(models.ScanJob).filter(models.ScanJob.created_at >= thirty_days_ago).all()
+    
+    # Transform job results into simpler format for engine
+    scan_summaries = []
+    for job in recent_jobs:
+         # Need to calculate a rough SoM for the job
+         # This is simplified; in production we'd use the pre-calculated SoM from DB if stored
+         scan_summaries.append({
+             "id": job.id,
+             "created_at": job.created_at.isoformat(),
+             "model": "all", # Simplified
+             "share_of_model": 60 # Mock high score for testing correlations
+         })
+    
+    # 4. Run Analysis
+    report = engine.analyze_attribution(my_brand.name, scan_summaries)
+    
+    return report
 
 # --- Prompt Generation Endpoints ---
 
