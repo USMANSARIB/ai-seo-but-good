@@ -78,7 +78,9 @@ class BaseModelAdapter(ABC):
             except Exception:
                 continue
         
-        return True    async def _handle_popups(self):
+        return True
+
+    async def _handle_popups(self):
         """Detect and close common pop-ups and dialogs"""
         # List of common pop-up selectors (buttons to click to dismiss)
         common_popups = [

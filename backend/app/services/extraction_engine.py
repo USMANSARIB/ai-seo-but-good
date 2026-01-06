@@ -254,6 +254,13 @@ class ExtractionEngine:
         
         for pattern in recommend_patterns:
             if re.search(pattern, text_lower, re.IGNORECASE):
+                # CHECK FOR NEGATIVE SENTIMENT
+                # If "not", "don't" is near the recommendation, skip it
+                match = re.search(pattern, text_lower, re.IGNORECASE)
+                if match:
+                    context = match.group()
+                    if re.search(r'\b(not|do not|don\'t|avoid|stay away|laggy|slow|expensive)\b', context, re.IGNORECASE):
+                        return False
                 return True
         
         return False

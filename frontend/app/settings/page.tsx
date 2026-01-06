@@ -4,22 +4,35 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { API_BASE_URL } from "@/lib/config";
 
 export default function SettingsPage() {
     const router = useRouter();
     const [formData, setFormData] = useState({
         brandName: "",
         website: "",
-        productCategory: "",
         industry: "saas",
-        region: "global",
         competitors: ["", "", ""]
     });
+
+    // Scan Config State (Mocked data for now, but UI ready)
+    const [scanConfig, setScanConfig] = useState({
+        depth: "standard",
+        frequency: "weekly",
+        models: {
+            gpt4: true,
+            gemini: true,
+            perplexity: true,
+            claude: false
+        }
+    });
+
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    const [activeSection, setActiveSection] = useState("general");
 
     useEffect(() => {
-        fetch("http://127.0.0.1:8000/config")
+        fetch(`${API_BASE_URL}/config`)
             .then(res => res.json())
             .then(data => {
                 if (data.org_id) {
@@ -28,10 +41,8 @@ export default function SettingsPage() {
 
                     setFormData({
                         brandName: myBrand?.name || "",
-                        website: "", // TODO: Fetch from brand domain if stored
-                        productCategory: "",
-                        industry: "saas",
-                        region: "global",
+                        website: myBrand?.domain || "",
+                        industry: myBrand?.industry || "saas",
                         competitors: [...comps, "", "", ""].slice(0, 3)
                     });
                 }
@@ -53,18 +64,34 @@ export default function SettingsPage() {
         setFormData(prev => ({ ...prev, competitors: newCompetitors }));
     };
 
+    const handleModelToggle = (model: string) => {
+        setScanConfig(prev => ({
+            ...prev,
+            models: { ...prev.models, [model]: !prev.models[model as keyof typeof prev.models] }
+        }));
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setSaving(true);
 
         try {
-            const res = await fetch("http://127.0.0.1:8000/onboarding", {
-                method: "POST",
+            // Update Core Data
+            const res = await fetch(`${API_BASE_URL}/settings`, {
+                method: "PUT",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(formData)
+                body: JSON.stringify({
+                    brandName: formData.brandName,
+                    website: formData.website,
+                    industry: formData.industry,
+                    competitors: formData.competitors.filter(c => c.trim() !== "")
+                })
             });
 
             if (!res.ok) throw new Error("Failed to save settings");
+
+            // Mock saving scan config (locally)
+            console.log("Saving scan config:", scanConfig);
 
             alert("Settings updated successfully!");
             router.push("/dashboard");
@@ -83,58 +110,127 @@ export default function SettingsPage() {
         <div className="min-h-screen bg-background text-foreground">
             <Navbar />
             <div className="pt-24 pb-12 px-6">
-                <div className="max-w-2xl mx-auto">
-                    <h1 className="text-2xl font-bold text-text-primary mb-8">Brand Settings</h1>
+                <div className="max-w-4xl mx-auto flex flex-col md:flex-row gap-8">
 
-                    <form onSubmit={handleSubmit} className="border border-border bg-surface p-8 space-y-6">
-                        <div>
-                            <label className="block text-sm font-bold text-text-primary mb-2">Brand Name</label>
-                            <input
-                                type="text"
-                                value={formData.brandName}
-                                onChange={(e) => handleInputChange("brandName", e.target.value)}
-                                className="w-full bg-background border border-border px-4 py-3 text-white focus:outline-none focus:border-text-primary"
-                                required
-                            />
-                        </div>
-
-                        <div>
-                            <label className="block text-sm font-bold text-text-primary mb-2">Website</label>
-                            <input
-                                type="text"
-                                value={formData.website}
-                                onChange={(e) => handleInputChange("website", e.target.value)}
-                                className="w-full bg-background border border-border px-4 py-3 text-white focus:outline-none focus:border-text-primary"
-                                placeholder="example.com"
-                            />
-                        </div>
-
-                        <div>
-                            <h3 className="text-sm font-bold text-text-primary mb-4">Competitors</h3>
-                            <div className="space-y-3">
-                                {formData.competitors.map((comp, i) => (
-                                    <input
-                                        key={i}
-                                        type="text"
-                                        value={comp}
-                                        onChange={(e) => handleCompetitorChange(i, e.target.value)}
-                                        className="w-full bg-background border border-border px-4 py-2 text-white focus:outline-none focus:border-text-primary"
-                                        placeholder={`Competitor ${i + 1}`}
-                                    />
-                                ))}
-                            </div>
-                        </div>
-
-                        <div className="pt-4">
+                    {/* Sidebar Nav */}
+                    <div className="w-full md:w-64 space-y-2">
+                        <h2 className="text-xs font-mono text-text-secondary uppercase tracking-widest mb-4 px-3">Configuration</h2>
+                        {['general', 'competitors', 'scanning'].map(section => (
                             <button
-                                type="submit"
-                                disabled={saving}
-                                className="bg-text-primary text-background px-8 py-3 text-sm font-bold hover:bg-white transition-colors disabled:opacity-50"
+                                key={section}
+                                onClick={() => setActiveSection(section)}
+                                className={`w-full text-left px-3 py-2 text-sm font-bold transition-colors ${activeSection === section ? 'bg-surface border-l-2 border-text-primary text-text-primary' : 'text-text-secondary hover:text-text-primary'
+                                    }`}
                             >
-                                {saving ? "Saving..." : "Save Changes"}
+                                {section.charAt(0).toUpperCase() + section.slice(1)}
                             </button>
-                        </div>
-                    </form>
+                        ))}
+                    </div>
+
+                    {/* Main Content */}
+                    <div className="flex-1">
+                        <form onSubmit={handleSubmit} className="space-y-8">
+
+                            {/* General Section */}
+                            <div className={activeSection === 'general' ? 'block' : 'hidden'}>
+                                <div className="border border-border bg-surface p-8">
+                                    <h2 className="text-xl font-bold text-text-primary mb-6">General Information</h2>
+                                    <div className="space-y-6">
+                                        <div>
+                                            <label className="block text-xs font-mono text-text-secondary mb-2 uppercase">Brand Name</label>
+                                            <input type="text" value={formData.brandName} onChange={(e) => handleInputChange("brandName", e.target.value)}
+                                                className="w-full bg-background border border-border px-4 py-3 text-white focus:outline-none focus:border-text-primary" required />
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-mono text-text-secondary mb-2 uppercase">Website Domain</label>
+                                            <input type="text" value={formData.website} onChange={(e) => handleInputChange("website", e.target.value)}
+                                                className="w-full bg-background border border-border px-4 py-3 text-white focus:outline-none focus:border-text-primary" placeholder="example.com" />
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-mono text-text-secondary mb-2 uppercase">Industry Vertical</label>
+                                            <select value={formData.industry} onChange={(e) => handleInputChange("industry", e.target.value)}
+                                                className="w-full bg-background border border-border px-4 py-3 text-white focus:outline-none focus:border-text-primary">
+                                                <option value="saas">SaaS / B2B Tech</option>
+                                                <option value="ecommerce">E-Commerce</option>
+                                                <option value="fintech">FinTech</option>
+                                                <option value="healthcare">Healthcare</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Competitor Section */}
+                            <div className={activeSection === 'competitors' ? 'block' : 'hidden'}>
+                                <div className="border border-border bg-surface p-8">
+                                    <h2 className="text-xl font-bold text-text-primary mb-6">Competitive Landscape</h2>
+                                    <p className="text-sm text-text-secondary mb-6">Identify top 3 rivals to track share-of-model against.</p>
+                                    <div className="space-y-4">
+                                        {formData.competitors.map((comp, i) => (
+                                            <div key={i}>
+                                                <label className="block text-xs font-mono text-text-secondary mb-2 uppercase">Competitor #{i + 1}</label>
+                                                <input type="text" value={comp} onChange={(e) => handleCompetitorChange(i, e.target.value)}
+                                                    className="w-full bg-background border border-border px-4 py-3 text-white focus:outline-none focus:border-text-primary"
+                                                    placeholder={`Competitor name`} />
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Scanning Section */}
+                            <div className={activeSection === 'scanning' ? 'block' : 'hidden'}>
+                                <div className="border border-border bg-surface p-8">
+                                    <h2 className="text-xl font-bold text-text-primary mb-6">Scan Configuration</h2>
+
+                                    <div className="mb-8">
+                                        <h3 className="text-sm font-bold text-text-primary mb-4">Target Models</h3>
+                                        <div className="grid grid-cols-2 gap-4">
+                                            {Object.entries(scanConfig.models).map(([model, enabled]) => (
+                                                <div key={model}
+                                                    onClick={() => handleModelToggle(model)}
+                                                    className={`cursor-pointer border px-4 py-3 flex items-center justify-between transition-colors ${enabled ? 'bg-white/5 border-text-primary' : 'bg-background border-border text-text-secondary'
+                                                        }`}
+                                                >
+                                                    <span className="capitalize font-bold text-sm">{model}</span>
+                                                    <div className={`w-3 h-3 rounded-full ${enabled ? 'bg-green-500' : 'bg-border'}`} />
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-6">
+                                        <div>
+                                            <label className="block text-xs font-mono text-text-secondary mb-2 uppercase">Analysis Depth</label>
+                                            <select className="w-full bg-background border border-border px-4 py-3 text-white focus:outline-none focus:border-text-primary">
+                                                <option value="standard">Standard (Top 50 Prompts)</option>
+                                                <option value="deep">Deep Dive (Top 200 Prompts)</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-mono text-text-secondary mb-2 uppercase">Auto-Scan Frequency</label>
+                                            <select className="w-full bg-background border border-border px-4 py-3 text-white focus:outline-none focus:border-text-primary">
+                                                <option value="manual">Manual Only</option>
+                                                <option value="weekly">Weekly</option>
+                                                <option value="daily">Daily</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Action Bar */}
+                            <div className="flex justify-end pt-4 border-t border-border">
+                                <button type="button" onClick={() => router.push('/dashboard')} className="mr-4 px-6 py-3 text-sm font-bold text-text-secondary hover:text-text-primary">
+                                    Cancel
+                                </button>
+                                <button type="submit" disabled={saving}
+                                    className="bg-text-primary text-background px-8 py-3 text-sm font-bold hover:bg-white transition-colors disabled:opacity-50">
+                                    {saving ? "Saving Changes..." : "Save Configuration"}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             </div>
             <Footer />

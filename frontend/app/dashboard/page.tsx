@@ -6,6 +6,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import SoMChart from "@/components/dashboard/SoMChart";
 import CompetitorTable from "@/components/dashboard/CompetitorTable";
+import { API_BASE_URL } from "@/lib/config";
 
 interface DashboardData {
     share_of_model: { model: string; value: number }[];
@@ -26,7 +27,7 @@ export default function DashboardPage() {
     const [activeTab, setActiveTab] = useState<"overview" | "insights" | "prompts">("overview");
 
     useEffect(() => {
-        fetch("http://127.0.0.1:8000/dashboard/stats")
+        fetch(`${API_BASE_URL}/dashboard/stats`)
             .then((res) => res.json())
             .then((d) => {
                 setData(d);

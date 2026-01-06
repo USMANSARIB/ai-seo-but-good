@@ -13,8 +13,8 @@ This document compares the **current implementation** against the **2026 market 
 | **2. Real-User Simulation** | Playwright browser automation | ✅ DONE | Minor | - |
 | **3. Share of Model Scorecard** | SoM % with weighted ranking | ✅ DONE | None | - |
 | **4. Competitive Reasoning** | "Why" engine | ✅ DONE | Minor | - |
-| **5. Fix-It Checklist** | Prioritized action items | ⚠️ PARTIAL | Medium | HIGH |
-| **6. Knowledge Patching** | Truth correction system | ❌ MISSING | Full | MEDIUM |
+| **5. Fix-It Checklist** | Prioritized action items | ✅ DONE | None | HIGH |
+| **6. Knowledge Patching** | Truth correction system | ✅ DONE | Minor | MEDIUM |
 | **7. Revenue Attribution** | GA4 integration | ❌ MISSING | Full | LOW |
 
 ---

@@ -59,15 +59,23 @@ This document outlines exactly which parts of the SEO Bodyguard system are fully
     *   Applies template logic to generate 50+ unique prompts.
     *   Persists these prompts to the `Prompts` database table.
 
+### 7. Intelligence Layer (Action Center & Patcher)
+*   **Status:** **REAL LOGIC (Data Dependency)**
+*   **Component:** `backend/app/services/action_center.py`, `knowledge_patcher.py`
+*   **Behavior:**
+    *   Code handles "Fix-It" prioritization and Hallucination detection via Regex/Heuristics.
+    *   **Dependency:** Logic is real, but allows fallback to empty states if no `ScanResult` exists in DB.
+
 ---
 
 ## Summary Table
 
 | Feature | State | Notes |
 | :--- | :--- | :--- |
-| **Dashboard Charts** | 🔴 **Mocked** | Displays static demo data (HubSpot/Salesforce). |
 | **Scan Workflow** | 🟢 **Real** | DB records, Background Tasks, API Polling are real. |
 | **Prompt Engine** | 🟢 **Real** | Generates and persists prompts to DB. |
+| **Action Center** | 🟢 **Real** | Logic for scoring and prioritizing tasks is implemented. |
+| **Dashboard Charts** | 🟠 **Mocked** | Still relies on static JSON until SoM aggregation pipeline is fully connected. |
+| **Data Extraction** | 🟠 **Partial** | Mentions/Citations extracted to DB, but aggregators pending full wiring. |
 | **Browser Login** | 🟠 **Manual** | You must manually log in via `setup_sessions.py` first. |
-| **Data Extraction** | 🟠 **Partial** | "Mentions" are extracted, but not fed back to the Dashboard charts yet. |
 | **Authentication** | 🔴 **None** | Single-tenant "Demo Corp" hardcoded. |

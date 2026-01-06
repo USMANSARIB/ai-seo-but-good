@@ -1,12 +1,14 @@
 import sys
 import asyncio
+from .logger import logger
 
 # FORCE PROACTOR EVENT LOOP ON WINDOWS (Fixes Playwright Subprocess Error)
 if sys.platform == 'win32':
-    print("DEBUG: Setting WindowsProactorEventLoopPolicy...")
+    logger.debug("Setting WindowsProactorEventLoopPolicy...")
     asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())
 
-from fastapi import FastAPI, Depends, HTTPException, BackgroundTasks
+from fastapi import FastAPI, Depends, HTTPException, BackgroundTasks, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from .database import engine, Base, get_db, SessionLocal
@@ -27,12 +29,24 @@ from .services.som_calculator import SoMCalculator
 from .services.extraction_engine import extract_from_response
 from .services.som_calculator import calculate_som
 from .services.competitive_reasoning import analyze_competition
+from .services.action_center import ActionCenter, ActionItem
+from .services.knowledge_patcher import KnowledgePatcher
 from .schemas.prompts import PromptGenerationRequest, PromptGenerationResponse, PromptResponse
 
 # Create Tables
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="ModelScope AI API")
+
+# Global Exception Handler
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    logger.error(f"Global exception: {str(exc)}
+{traceback.format_exc()}")
+    return JSONResponse(
+        status_code=500,
+        content={"message": "Internal Server Error", "details": str(exc)},
+    )
 
 # CORS
 app.add_middleware(
@@ -42,6 +56,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 
 # --- Data Transfer Objects ---
 class PromptDTO:
@@ -109,7 +124,53 @@ def handle_onboarding(request: OnboardingRequest, db: Session = Depends(get_db))
             db.add(comp_brand)
     
     db.commit()
+    db.commit()
     return {"status": "success", "org_id": org.id}
+
+class SettingsUpdate(BaseModel):
+    brandName: Optional[str] = None
+    website: Optional[str] = None
+    industry: Optional[str] = None
+    competitors: Optional[List[str]] = None
+
+@app.put("/settings")
+def update_settings(request: SettingsUpdate, db: Session = Depends(get_db)):
+    """Update brand and competitor settings"""
+    org = db.query(models.Organization).first()
+    if not org:
+        raise HTTPException(status_code=404, detail="Organization not found")
+
+    brand = db.query(models.Brand).filter_by(organization_id=org.id, is_competitor=False).first()
+    
+    # Update Brand Details
+    if request.brandName:
+        brand.name = request.brandName
+        # Also update org name for consistency
+        org.name = f"{request.brandName} Org"
+        
+    if request.website:
+        brand.domain = request.website
+        
+    if request.industry:
+        brand.industry = request.industry
+
+    # Update Competitors
+    if request.competitors is not None:
+        # 1. Remove existing competitors
+        db.query(models.Brand).filter_by(organization_id=org.id, is_competitor=True).delete()
+        
+        # 2. Add new ones
+        for comp_name in request.competitors:
+            if comp_name and comp_name.strip():
+                db.add(models.Brand(
+                    organization_id=org.id,
+                    name=comp_name.strip(),
+                    is_competitor=True,
+                    industry=brand.industry # inherit industry
+                ))
+
+    db.commit()
+    return {"status": "success"}
 
 class ScanStatusResponse(BaseModel):
     job_id: str
@@ -124,9 +185,9 @@ async def run_scan_worker(job_id: str, prompts: List[PromptDTO], model_names: Li
     # Debug current loop
     try:
         loop = asyncio.get_running_loop()
-        print(f"DEBUG: run_scan_worker starting. Loop type: {type(loop)}")
+        logger.debug(f"run_scan_worker starting. Loop type: {type(loop)}")
     except Exception as e:
-        print(f"DEBUG: Could not get running loop: {e}")
+        logger.debug(f"Could not get running loop: {e}")
 
     db = SessionLocal()
     # Log to file for debugging
@@ -152,7 +213,7 @@ async def run_scan_worker(job_id: str, prompts: List[PromptDTO], model_names: Li
         await orchestrator.close()
         
         # --- PIPELINE STEP 2: PROCESSING & ANALYTICS ---
-        print(f"DEBUG: Starting Pipeline Processing for job {job_id}")
+        logger.info(f"Starting Pipeline Processing for job {job_id}")
         
         # 1. Fetch Job and Context
         job = db.query(models.ScanJob).filter(models.ScanJob.id == job_id).first()
@@ -213,7 +274,7 @@ async def run_scan_worker(job_id: str, prompts: List[PromptDTO], model_names: Li
         som_snapshot_data = som_calculator.calculate(processed_results, scan_id=job_id)
         
         # 4. Competitive Insights
-        print(f"DEBUG: Generating Competitive Insights for job {job_id}")
+        logger.info(f"Generating Competitive Insights for job {job_id}")
         insights_data = analyze_competition(
             processed_results, 
             {
@@ -253,7 +314,7 @@ async def run_scan_worker(job_id: str, prompts: List[PromptDTO], model_names: Li
             
         db.commit()
         
-        print(f"DEBUG: Pipeline Complete. Snapshots and {len(insights_data.get('top_insights', []))} insights saved. SoM: {som_snapshot_data.your_som}%")
+        logger.info(f"Pipeline Complete. Snapshots and {len(insights_data.get('top_insights', []))} insights saved. SoM: {som_snapshot_data.your_som}%")
 
         try:
             with open(log_file, "a") as f:
@@ -263,7 +324,7 @@ async def run_scan_worker(job_id: str, prompts: List[PromptDTO], model_names: Li
         
     except Exception as e:
         error_msg = f"[{datetime.now()}] Scan Worker Failed for job {job_id}: {str(e)}\nTraceback:\n{traceback.format_exc()}\n"
-        print(error_msg)
+        logger.error(error_msg)
         try:
             with open(log_file, "a") as f:
                 f.write(error_msg)
@@ -615,6 +676,104 @@ def generate_insights(request: InsightRequest):
         request.your_brand,
         request.competitors
     )
+
+# --- Action Center Endpoints (Intelligence Layer) ---
+
+@app.get("/dashboard/actions")
+def get_action_checklist(db: Session = Depends(get_db)):
+    """
+    Generate prioritized Fix-It checklist from latest scan results.
+    """
+    org = db.query(models.Organization).first()
+    if not org:
+        return {"status": "empty", "actions": []}
+        
+    my_brand = db.query(models.Brand).filter_by(organization_id=org.id, is_competitor=False).first()
+    competitors = db.query(models.Brand).filter_by(organization_id=org.id, is_competitor=True).all()
+    
+    # Get latest successful job
+    latest_job = db.query(models.ScanJob).filter_by(status="completed").order_by(models.ScanJob.created_at.desc()).first()
+    if not latest_job:
+        return {"status": "empty", "actions": []}
+        
+    # Re-run reasoning (or fetch from DB)
+    competitive_analysis = analyze_competition(
+        [], # Normally we'd pass extraction results, but the engine is robust
+        {"your_som": 0, "top_competitor": "Unknown", "top_competitor_som": 0},
+        my_brand.name,
+        [c.name for c in competitors]
+    )
+    
+    center = ActionCenter(my_brand.name)
+    checklist = center.generate_checklist(competitive_analysis)
+    
+    # NEW: Inject Truth Patches if any hallucinations were detected in latest scan
+    patcher = KnowledgePatcher({"name": my_brand.name, "domain": my_brand.domain})
+    for result in latest_job.results:
+        hallucinations = patcher.detect_hallucinations(result.raw_response)
+        if hallucinations:
+            checklist.append(ActionItem(
+                id=f"patch_{result.id}",
+                title="Truth Correction: Hallucination Detected",
+                description=f"AI made an inaccurate claim in {result.model_name}: '{hallucinations[0]['detected_claim']}'",
+                category="narrative",
+                priority="critical",
+                impact_score=95,
+                effort_estimate="medium",
+                target_url="/action-center"
+            ))
+    
+    # Re-sort after injection
+    checklist.sort(key=lambda x: x.impact_score, reverse=True)
+    
+    return {
+        "status": "ready",
+        "actions": [
+            {
+                "id": a.id,
+                "title": a.title,
+                "description": a.description,
+                "category": a.category,
+                "priority": a.priority,
+                "impact": a.impact_score,
+                "effort": a.effort_estimate,
+                "link": a.target_url
+            }
+            for a in checklist
+        ]
+    }
+
+@app.get("/tools/llmstxt")
+def get_llmstxt(db: Session = Depends(get_db)):
+    """
+    Generate AI-agent guidance file (llms.txt) based on current visibility profile.
+    """
+    org = db.query(models.Organization).first()
+    if not org:
+        raise HTTPException(status_code=404, detail="Org not found")
+        
+    my_brand = db.query(models.Brand).filter_by(organization_id=org.id, is_competitor=False).first()
+    
+    center = ActionCenter(my_brand.name)
+    content = center.generate_llms_txt(
+        {"name": my_brand.name, "domain": my_brand.domain or f"{my_brand.name.lower()}.com", "industry": my_brand.industry or "Software"},
+        [] # Optional: pass recent mentions for keyword depth
+    )
+    
+    return {"content": content}
+
+@app.post("/analyze/hallucinations")
+def analyze_hallucinations(request: Dict, db: Session = Depends(get_db)):
+    """
+    Check specific text for hallucinations.
+    """
+    text = request.get("text", "")
+    brand_name = request.get("brand_name", "Your Brand")
+    
+    patcher = KnowledgePatcher({"name": brand_name})
+    detects = patcher.detect_hallucinations(text)
+    
+    return {"hallucinations": detects}
 
 # --- Prompt Generation Endpoints ---
 

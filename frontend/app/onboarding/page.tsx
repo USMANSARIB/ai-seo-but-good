@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { API_BASE_URL } from "@/lib/config";
 
 export default function OnboardingPage() {
     const router = useRouter();
@@ -41,7 +42,7 @@ export default function OnboardingPage() {
         setLoading(true);
 
         try {
-            const res = await fetch("http://127.0.0.1:8000/onboarding", {
+            const res = await fetch(`${API_BASE_URL}/onboarding`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(formData)

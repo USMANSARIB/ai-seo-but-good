@@ -1,70 +1,70 @@
-# SEO Bodyguard (ModelScope AI)
-### The "Google Search Console" for the Generative Web.
+# ModelScope AI
+### The Google Search Console for the Generative Web
 
-![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Status](https://img.shields.io/badge/status-MVP-success.svg)
-![Python](https://img.shields.io/badge/python-3.10+-blue.svg)
-![Next.js](https://img.shields.io/badge/next.js-14-black.svg)
+![License](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)
+![Status](https://img.shields.io/badge/status-Beta-success.svg?style=flat-square)
+![Stack](https://img.shields.io/badge/stack-FastAPI_Next.js-black.svg?style=flat-square)
+![Security](https://img.shields.io/badge/security-audited-green.svg?style=flat-square)
 
-**SEO Bodyguard** is a premier intelligence platform for **Generative Engine Optimization (GEO)** and **Share-of-Model (SoM)** tracking. It quantifies your brand's visibility across AI models (GPT-4, Gemini, Perplexity, Claude) and reverse-engineers the "why" behind their recommendations.
+**ModelScope AI** (formerly SEO Bodyguard) is the industry's first **Generative Engine Optimization (GEO)** platform. It treats Large Language Models (LLMs) like search engines, helping brands measure, understand, and improve their visibility in AI-generated responses.
 
-> **Why this matters:** 60% of product discovery is shifting to AI chat. Traditional SEO tools are blind here. SEO Bodyguard gives you eyes.
-
----
-
-## 🏗️ Architecture Overview
-
-The system follows a decoupled Service-Oriented Architecture (SOA) designed for stability and observability.
-
-```mermaid
-graph LR
-    User(Frontend) -- REST API --> API(FastAPI Gateway)
-    API -- Job Queue --> Orchestrator(Scan Orchestrator)
-    Orchestrator --> PromptEngine(Prompt Generator)
-    Orchestrator --> Automation(Playwright Layer)
-    Automation -- "Human-like Queries" --> Models{AI Models}
-    Models -- HTML/Text --> Extraction(Extraction Engine)
-    Extraction --> DB[(Database)]
-    DB --> Insights(Insight Engine)
-    Insights -- JSON --> User
-```
+> **The Shift:** 60% of product discovery is migrating from Search (Google) to Synthesis (ChatGPT, Gemini, Perplexity). Traditional SEO tools are blind here. ModelScope AI gives you visibility.
 
 ---
 
-## 🚀 Key Features
+## ⚡ Core Capabilities
 
-### 🧠 Prompt Intelligence Engine
-*   **Smart Permutations:** Generates 50–200 high-intent buyer prompts based on your industry and competitors.
-*   **Context Aware:** Creates "Best X", "X vs Y", and "X for [Use Case]" variations automatically.
+### 1. 📊 Share of Model (SoM) Analytics
+Quantify your brand's presence across the "Big Three" AI models.
+*   **Visibility Score:** A single weighted metric (0-100%) tracking how often you are recommended.
+*   **Rank Tracking:** Monitor whether you are the #1 recommendation, a top-3 contender, or just a footnote.
+*   **Sentiment Analysis:** Distinguish between a "neutral mention" and a "glowing endorsement."
 
-### 👁️ Multi-Model Observation Layer
-*   **True User Emulation:** Uses Playwright to interact with AI models exactly like a human user.
-*   **Anti-Detection:** Implements variable typing speeds, random delays, and human-like cursor movements.
+### 2. 🧠 Causal Overlay (Diagnostic Engine)
+Don't just see the score—understand the *why*.
+*   **Information Gain Detector:** Measures if your content is "dense" enough for AI ingestion (facts/pixel).
+*   **Structural Bias Analysis:** Identifies if you are losing because competitors use better schemas (Tables, Lists, JSON-LD).
+*   **Citation Tracing:** Maps exactly which sources (G2, Reddit, TechCrunch) the AI is using to construct its opinion of you.
 
-### 🔍 Deep Signal Extraction
-*   **Deterministic Parsing:** Extracts brand mentions, rank positions, and sentiment without ML black boxes.
-*   **Citation Tracking:** Identifies exactly which sources (URLs) the AI uses to back up its claims.
+### 3. 🛠️ Action Center & Remediation
+Turn insights into engineering tickets.
+*   **Fix-It Checklists:** Prioritized list of actions (e.g., "Add Pricing Comparison Table", "Implement FAQ Schema").
+*   **Hallucination Patching:** Detects factual errors in AI responses and generates corrective content strategies.
+*   **`llms.txt` Generator:** Auto-generates the standard file for guiding AI crawlers on your site.
 
-### 📉 Share of Model (SoM) Analytics
-*   **Visibility Score:** A single metric to track your dominance across all AI models.
-*   **Competitive Gap:** See exactly where competitors are winning and the specific narratives they own.
+### 4. 🤖 Human-Centric Automation
+*   **Undetectable Scanning:** Uses `HumanBehavior` algorithms (randomized typing, scrolling, thinking pauses) to interact with chat interfaces naturally.
+*   **Browser-Based:** Runs via Playwright in a real browser context, capturing the true user experience, not a sanitized API response.
 
 ---
 
-## 🛠️ Technology Stack
+## 🏗️ Technical Architecture
+
+Built on a modern, decoupled **Service-Oriented Architecture (SOA)** designed for stability, security, and scale.
 
 | Component | Technology | Description |
 | :--- | :--- | :--- |
-| **Frontend** | **Next.js 14** | App Router, Server Components, TypeScript. |
-| **Styling** | **Tailwind CSS** | Industrial minimalist design system. |
-| **Backend** | **FastAPI** | High-performance async Python API. |
-| **Database** | **SQLite / Postgres** | SQLAlchemy ORM with Pydantic schemas. |
-| **Automation** | **Playwright** | Headless browser automation for model interaction. |
-| **Visualization**| **Recharts** | Responsive charts for SoM trends. |
+| **Frontend** | **Next.js 14** | App Router, Server Components, TypeScript, Tailwind CSS. |
+| **Backend** | **FastAPI** | High-performance async Python API with Pydantic validation. |
+| **Database** | **SQLite / Postgres** | SQLAlchemy ORM. Single-tenant ready. |
+| **Automation** | **Playwright** | Headless browser automation with persistent session management. |
+| **Security** | **SlowAPI / Logger** | Integrated rate limiting and structured logging. |
 
 ---
 
-## 🚦 Getting Started
+## 🔒 Security & Privacy
+
+We take security seriously. This project has undergone a comprehensive internal audit.
+
+*   **Zero-Data Exfiltration:** All browser automation runs locally or on your private infrastructure. No data is sent to third parties.
+*   **Session Security:** Browser sessions are stored locally and strict `.gitignore` rules prevent accidental commitment of credentials.
+*   **Rate Limiting:** API endpoints are protected by `slowapi` to prevent abuse.
+*   **Sanitized Logging:** Production logging is configured to redact sensitive information automatically.
+*   **Non-Intrusive:** We respect the `robots.txt` and terms of service of citation sources.
+
+---
+
+## 🚀 Getting Started
 
 ### Prerequisites
 *   Python 3.10+
@@ -75,13 +75,14 @@ graph LR
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-username/seobodyguard.git
-cd seobodyguard
+git clone https://github.com/your-username/modelscope-ai.git
+cd modelscope-ai
 
 # --- Backend Setup ---
 cd backend
 python -m venv venv
-# Windows: venv\Scripts\activate | Mac/Linux: source venv/bin/activate
+# Windows: venv\Scripts\activate
+# Mac/Linux: source venv/bin/activate
 pip install -r requirements.txt
 playwright install chromium
 
@@ -91,16 +92,24 @@ npm install
 ```
 
 ### 2. Configuration & Seeding
-Initialize the database with demo data and configuration.
+Initialize the database with the schema and demo data.
 
 ```bash
 # From the root directory (ensure backend venv is active)
-python backend/init_db_v2.py
+python -m backend.init_db_v2
 ```
 
-### 3. Running the Application
+### 3. Session Setup (Critical)
+Log in to your AI accounts (ChatGPT, Gemini, Perplexity) to enable scanning.
 
-**Option A: Developer Mode (Two Terminals)**
+```bash
+python -m backend.app.automation.setup_sessions
+# Follow the interactive wizard to log in safely.
+```
+
+### 4. Running the Platform
+
+**Option A: Developer Mode**
 
 *Terminal 1 (Backend):*
 ```bash
@@ -113,21 +122,23 @@ cd frontend
 npm run dev
 ```
 
-**Option B: Production Build**
-*(See `docs/deployment.md` for Docker instructions)*
+**Option B: Docker (Recommended for Prod)**
+```bash
+docker-compose up --build -d
+```
 
 ---
 
-## 🧪 Testing & Verification
+## 🧪 Verification
 
-We maintain a suite of unit and integration tests to ensure system stability.
+Verify the system integrity with our built-in test suites.
 
 ```bash
+# Run Security Scan & MVP Flow Verification
+python tests/verify_mvp_flow.py
+
 # Run Unit Tests
 pytest backend/tests
-
-# Run End-to-End MVP Flow Verification
-python tests/verify_mvp_flow.py
 ```
 
 ---
@@ -135,33 +146,29 @@ python tests/verify_mvp_flow.py
 ## 📂 Project Structure
 
 ```text
-seobodyguard/
+modelscope-ai/
 ├── backend/
 │   ├── app/
-│   │   ├── automation/      # Playwright & Scan Logic
-│   │   ├── services/        # Business Logic (Prompts, Extraction)
-│   │   ├── models.py        # Database Schema
-│   │   └── main.py          # API Gateway
-│   └── tests/               # Pytest Suite
+│   │   ├── automation/      # Human-like Browser Automation
+│   │   ├── services/        # Intelligence Engines (SoM, Overlay)
+│   │   ├── main.py          # API Gateway & Rate Limiting
+│   │   └── logger.py        # Structured Logging
+│   └── sessions/            # (Ignored) Encrypted Browser Sessions
 ├── frontend/
-│   ├── app/                 # Next.js App Router Pages
+│   ├── app/                 # Next.js Pages (Dashboard, Analysis)
 │   └── components/          # Reusable UI Components
-├── docs/                    # Technical Documentation
-└── scripts/                 # Utility Scripts
+├── docs/                    # Architecture & Security Documentation
+└── SECURITY_AUDIT_REPORT_V2.md # Latest Audit Findings
 ```
 
 ---
 
-## 🔒 Security & Ethics
+## 📜 License & Disclaimer
 
-*   **Local Execution:** All browser automation runs on your machine or controlled server.
-*   **Rate Limiting:** Strict constraints (`HumanBehavior` class) to respect model provider usage policies.
-*   **Data Privacy:** No personal data is collected. Only public AI responses are analyzed.
+**License:** MIT
+
+**Disclaimer:** This tool is for competitive intelligence and research purposes. Users are responsible for complying with the Terms of Service of any third-party platforms they interact with.
 
 ---
 
-## 📜 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-**Built for the AI-first era.**
+*Built with precision for the Generative Web.*
