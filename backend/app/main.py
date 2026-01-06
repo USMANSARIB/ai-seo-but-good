@@ -857,6 +857,54 @@ def get_attribution_report(db: Session = Depends(get_db)):
     
     return report
 
+# --- Knowledge Patching Endpoints (Wikidata) ---
+
+@app.get("/patch/wikidata/search")
+async def search_wikidata(query: str):
+    """
+    Search for a brand entity on Wikidata.
+    """
+    from .services.wikidata_patcher import WikidataPatcher
+    patcher = WikidataPatcher()
+    results = await patcher.search_entity(query)
+    return {"results": results}
+
+@app.post("/patch/wikidata/draft")
+async def draft_wikidata_patch(request: Dict):
+    """
+    Drafts a correction for a Wikidata entity.
+    """
+    from .services.wikidata_patcher import WikidataPatcher
+    
+    entity_id = request.get("entity_id")
+    property_id = request.get("property_id") # e.g., P856 (website)
+    new_value = request.get("new_value")
+    
+    if not all([entity_id, property_id, new_value]):
+        raise HTTPException(status_code=400, detail="Missing required fields")
+        
+    patcher = WikidataPatcher()
+    draft = await patcher.draft_update(entity_id, property_id, new_value)
+    
+    return {"draft": draft}
+
+@app.post("/patch/wikidata/apply")
+async def apply_wikidata_patch(request: Dict):
+    """
+    Applies (or simulates) the patch to Wikidata.
+    """
+    from .services.wikidata_patcher import WikidataPatcher
+    
+    draft = request.get("draft")
+    if not draft:
+        raise HTTPException(status_code=400, detail="No draft provided")
+        
+    patcher = WikidataPatcher() # In prod, inject credentials here
+    result = await patcher.apply_patch(draft)
+    
+    return result
+
+
 # --- Prompt Generation Endpoints ---
 
 @app.post("/prompts/generate", response_model=PromptGenerationResponse)

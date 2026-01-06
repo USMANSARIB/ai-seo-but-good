@@ -28,6 +28,9 @@ export default function Navbar() {
                     <Link href="/action-center" className="text-sm text-text-secondary hover:text-text-primary transition-colors">
                         Action Center
                     </Link>
+                    <Link href="/revenue" className="text-sm text-text-secondary hover:text-text-primary transition-colors">
+                        Revenue <span className="text-[10px] bg-green-500/20 text-green-500 px-1 ml-1 rounded">NEW</span>
+                    </Link>
                     <Link href="/analysis" className="text-sm text-text-secondary hover:text-text-primary transition-colors">
                         Analysis <span className="text-[10px] bg-text-primary text-background px-1 ml-1 rounded">BETA</span>
                     </Link>
