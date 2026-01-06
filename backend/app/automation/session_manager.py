@@ -56,11 +56,12 @@ MODEL_CONFIGS = {
     "perplexity": SessionConfig(
         name="perplexity",
         url="https://www.perplexity.ai",
-        # User menu or input box
-        login_check_selector='[data-testid="user-menu"], .user-avatar, textarea[placeholder*="Ask"]',
-        input_selector='textarea[placeholder*="Ask"]',
-        submit_selector='button[aria-label*="Submit"], button[type="submit"]',
-        response_selector='.prose, .answer-content'
+        # User menu, avatar, OR any textarea (usually indicates chat is ready)
+        login_check_selector='[data-testid="user-menu"], .user-avatar, textarea, [contenteditable="true"]',
+        input_selector='textarea[placeholder*="Ask"], textarea',
+        submit_selector='button[aria-label*="Submit"], button[type="submit"], .fa-arrow-up',
+        # Perplexity response container
+        response_selector='.prose, .answer-content, [data-testid="answer-content"]'
     )
 }
 
@@ -185,7 +186,7 @@ class SessionManager:
         if model_name in self.contexts:
             session_path = self._get_session_path(model_name)
             await self.contexts[model_name].storage_state(path=str(session_path))
-            print(f"✓ Session saved for {model_name}")
+            print(f"[SUCCESS] Session saved for {model_name}")
     
     async def verify_login(self, model_name: str) -> bool:
         """
@@ -205,28 +206,44 @@ class SessionManager:
         print(f"{'='*50}")
         print(f"1. Browser will open to: {config.url}")
         print(f"2. Please log in manually if not already logged in")
-        print(f"3. Once logged in, press ENTER in this terminal")
+        print(f"3. The script will automatically detect when you are logged in")
         print(f"{'='*50}\n")
         
         # Navigate to the model
-        await page.goto(config.url)
+        try:
+            await page.goto(config.url, timeout=30000)
+        except Exception as e:
+            print(f"[WARNING] Navigation warning: {e}")
+            print(f"If the browser is blank, please manually go to: {config.url}")
+        
         await HumanBehavior.random_delay(2000, 3000)
         
-        # Wait for user to confirm
-        input("Press ENTER after logging in...")
+        print(f"Waiting for your manual confirmation...")
+        print(f"Please log in to {model_name} in the browser.")
+        print(f"When you are successfully logged in, type 'done' and press Enter here to save the session and switch to the next model.")
+
+        # Manual wait for user confirmation
+        while True:
+            user_input = await asyncio.get_event_loop().run_in_executor(None, input, "Type 'done' to continue > ")
+            if user_input.strip().lower() == 'done':
+                break
         
-        # Check if logged in
+        print(f"[SUCCESS] Manual confirmation received for {model_name}")
+        # Save the session immediately after confirmation
+        await self.save_session(model_name)
+        self.pages[model_name] = page
+        
+        # Briefly check if we can see the login selector, just for logging purposes (don't fail)
         try:
-            await page.wait_for_selector(config.login_check_selector, timeout=5000)
-            print(f"✓ Login verified for {model_name}")
-            
-            # Save the session
-            await self.save_session(model_name)
-            self.pages[model_name] = page
-            return True
+            element = await page.query_selector(config.login_check_selector)
+            if element:
+                print(f"  (verified: login element found)")
+            else:
+                print(f"  (note: login element not immediately detected, but saving based on manual confirmation)")
         except Exception:
-            print(f"✗ Could not verify login for {model_name}")
-            return False
+            pass
+
+        return True
     
     async def check_login_status(self, model_name: str) -> bool:
         """Check if session is still valid without manual intervention"""
@@ -279,9 +296,9 @@ async def setup_sessions():
         if choice == 'y':
             success = await manager.verify_login(model)
             if success:
-                print(f"✓ {model} is ready!")
+                print(f"[SUCCESS] {model} is ready!")
             else:
-                print(f"✗ {model} setup failed. You can retry later.")
+                print(f"[FAILED] {model} setup failed. You can retry later.")
     
     await manager.close()
     print("\n" + "="*60)

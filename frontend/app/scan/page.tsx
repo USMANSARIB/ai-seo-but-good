@@ -13,9 +13,9 @@ export default function ScanPage() {
     const [jobId, setJobId] = useState<string | null>(null);
     const [logs, setLogs] = useState<string[]>([]);
     const [orgId, setOrgId] = useState<string | null>(null);
-    const [brandInfo, setBrandInfo] = useState<{name: string, competitors: string[]}>({ name: "Loading...", competitors: [] });
-    const [sessionStatus, setSessionStatus] = useState<{[key: string]: boolean}>({});
-    
+    const [brandInfo, setBrandInfo] = useState<{ name: string, competitors: string[] }>({ name: "Loading...", competitors: [] });
+    const [sessionStatus, setSessionStatus] = useState<{ [key: string]: boolean }>({});
+
     // Polling ref to clear interval
     const pollInterval = useRef<NodeJS.Timeout | null>(null);
 
@@ -30,9 +30,14 @@ export default function ScanPage() {
                     const myBrand = data.brands.find((b: any) => !b.is_competitor)?.name || "Unknown";
                     const comps = data.brands.filter((b: any) => b.is_competitor).map((b: any) => b.name);
                     setBrandInfo({ name: myBrand, competitors: comps });
+                } else {
+                    setBrandInfo({ name: "Not Configured", competitors: [] });
                 }
             })
-            .catch(err => console.error("Failed to load config:", err));
+            .catch(err => {
+                console.error("Failed to load config:", err);
+                setBrandInfo({ name: "Error Loading Config", competitors: [] });
+            });
 
         // Fetch Session Status
         fetch(`${API_BASE}/sessions/status`)
@@ -53,7 +58,7 @@ export default function ScanPage() {
                         // Update Progress
                         const pct = data.total > 0 ? (data.completed / data.total) * 100 : 0;
                         setProgress(pct);
-                        
+
                         // Update Logs
                         if (data.results && data.results.length > 0) {
                             const latest = data.results[data.results.length - 1];
@@ -99,10 +104,13 @@ export default function ScanPage() {
             const res = await fetch(`${API_BASE}/scan/start`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ organization_id: orgId })
+                body: JSON.stringify({
+                    organization_id: orgId,
+                    models: ["chatgpt", "gemini", "perplexity"]
+                })
             });
             const data = await res.json();
-            
+
             if (data.job_id) {
                 setJobId(data.job_id);
                 setLogs(prev => [...prev, `Job started: ${data.job_id}`, `Queued ${data.prompt_count} prompts...`]);
@@ -158,7 +166,7 @@ export default function ScanPage() {
                             <div>
                                 <p className="text-sm text-text-secondary mb-6">
                                     This will query GPT, Gemini, and Perplexity with buyer-intent prompts.
-                                    <br/>
+                                    <br />
                                     <span className="text-yellow-500 text-xs">Note: Ensure backend is running.</span>
                                 </p>
 
@@ -231,7 +239,7 @@ export default function ScanPage() {
                                     >
                                         View Dashboard →
                                     </Link>
-                                    <button 
+                                    <button
                                         onClick={() => setScanStatus("idle")}
                                         className="border border-border text-text-primary px-6 py-3 text-sm font-bold hover:bg-white/5 transition-colors"
                                     >
@@ -252,7 +260,7 @@ export default function ScanPage() {
                                 <p className="text-sm text-text-secondary mb-6">
                                     Something went wrong. Check the backend logs.
                                 </p>
-                                <button 
+                                <button
                                     onClick={() => setScanStatus("idle")}
                                     className="border border-border text-text-primary px-6 py-3 text-sm font-bold hover:bg-white/5 transition-colors"
                                 >

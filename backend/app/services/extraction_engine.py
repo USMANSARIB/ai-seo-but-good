@@ -259,18 +259,26 @@ class ExtractionEngine:
         return False
     
     def _extract_citations(self, text: str) -> List[str]:
-        """Extract URLs and citations from text"""
+        """Extract URLs and bracketed citations from text"""
         # URL pattern
         url_pattern = r'https?://[^\s<>"{}|\\^`\[\]]+'
         urls = re.findall(url_pattern, text)
         
-        # Clean URLs
+        # Bracketed citation pattern (e.g. [1], [2], [Source])
+        bracket_pattern = r'\[(?:[\d]{1,2}|Source|Ref|Link)\]'
+        brackets = re.findall(bracket_pattern, text)
+        
+        # Clean URLs and collect unique citations
         citations = []
         for url in urls:
             # Remove trailing punctuation
             url = re.sub(r'[.,;:!?)]+$', '', url)
             if url not in citations:
                 citations.append(url)
+        
+        for bracket in brackets:
+            if bracket not in citations:
+                citations.append(bracket)
         
         return citations
     

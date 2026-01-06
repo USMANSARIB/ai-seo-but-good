@@ -50,6 +50,9 @@ class BaseModelAdapter(ABC):
     
     async def _wait_for_response_completion(self, timeout_ms: int = 60000) -> bool:
         """Wait for the model to finish generating response"""
+        # Proactively handle any pop-ups that might block interaction
+        await self._handle_popups()
+        
         # Default implementation - can be overridden
         start_time = asyncio.get_event_loop().time()
         
@@ -75,7 +78,33 @@ class BaseModelAdapter(ABC):
             except Exception:
                 continue
         
-        return True
+        return True    async def _handle_popups(self):
+        """Detect and close common pop-ups and dialogs"""
+        # List of common pop-up selectors (buttons to click to dismiss)
+        common_popups = [
+            'button:has-text("Got it")',
+            'button:has-text("I agree")',
+            'button:has-text("Stay on free")',
+            'button:has-text("Maybe later")',
+            'button:has-text("Remind me later")',
+            '.modal-close-button',
+            'button[aria-label="Close"]',
+            'button:has-text("Dismiss")',
+            'button:has-text("Skip")',
+            'svg[data-icon="xmark"]'
+            '.pop-up-close-icon'
+        ]
+        
+        for selector in common_popups:
+            try:
+                # Use a very short timeout to avoid slowing down the flow
+                popup = await self.page.query_selector(selector)
+                if popup and await popup.is_visible():
+                    print(f"[POPUPS] Dismissing pop-up identified by: {selector}")
+                    await popup.click()
+                    await asyncio.sleep(0.5)
+            except Exception:
+                continue
 
 
 class ChatGPTAdapter(BaseModelAdapter):
@@ -90,6 +119,9 @@ class ChatGPTAdapter(BaseModelAdapter):
         try:
             # Human delay before starting
             await HumanBehavior.random_delay(1000, 2000)
+            
+            # Dismiss pop-ups before trying to interact
+            await self._handle_popups()
             
             # Find and click the input area
             input_selectors = [
@@ -233,6 +265,9 @@ class GeminiAdapter(BaseModelAdapter):
         try:
             await HumanBehavior.random_delay(1000, 2000)
             
+            # Dismiss pop-ups
+            await self._handle_popups()
+            
             # Find input area
             input_selectors = [
                 'rich-textarea',
@@ -347,6 +382,9 @@ class PerplexityAdapter(BaseModelAdapter):
         
         try:
             await HumanBehavior.random_delay(1000, 2000)
+            
+            # Dismiss pop-ups
+            await self._handle_popups()
             
             # Find input
             input_selectors = [

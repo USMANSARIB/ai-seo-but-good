@@ -1,3 +1,11 @@
+import sys
+import asyncio
+
+# FORCE PROACTOR EVENT LOOP ON WINDOWS (Fixes Playwright Subprocess Error)
+if sys.platform == 'win32':
+    print("DEBUG: Setting WindowsProactorEventLoopPolicy...")
+    asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())
+
 from fastapi import FastAPI, Depends, HTTPException, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
@@ -6,11 +14,16 @@ from . import models
 from pydantic import BaseModel
 from typing import List, Optional, Dict, Any
 import random
-import asyncio
+import traceback
+from datetime import datetime
+import os
+from pathlib import Path
 
 # Services
 from .services.prompt_generator import PromptGenerator
 from .automation.scan_orchestrator import ScanOrchestrator, ScanConfig
+from .services.extraction_engine import ExtractionEngine
+from .services.som_calculator import SoMCalculator
 from .services.extraction_engine import extract_from_response
 from .services.som_calculator import calculate_som
 from .services.competitive_reasoning import analyze_competition
@@ -30,6 +43,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# --- Data Transfer Objects ---
+class PromptDTO:
+    """Simple Data Transfer Object for passing prompts to background workers safely"""
+    def __init__(self, id: str, query_text: str, category: str = None):
+        self.id = id
+        self.query_text = query_text
+        self.category = category
+
 # --- Pydantic Schemas ---
 class BrandCreate(BaseModel):
     name: str
@@ -43,6 +64,52 @@ class PromptCreate(BaseModel):
 class ScanRequest(BaseModel):
     organization_id: str
     models: List[str] = ["chatgpt"] # Default to just one for safety
+    limit: Optional[int] = None
+
+class OnboardingRequest(BaseModel):
+    brandName: str
+    website: Optional[str] = None
+    productCategory: str
+    industry: str
+    region: str
+    competitors: List[str]
+
+@app.post("/onboarding")
+def handle_onboarding(request: OnboardingRequest, db: Session = Depends(get_db)):
+    """Initialize or update organization and brands from onboarding"""
+    # 1. Get or Create Org
+    org = db.query(models.Organization).first()
+    if not org:
+        org = models.Organization(name=f"{request.brandName} Org")
+        db.add(org)
+        db.commit()
+        db.refresh(org)
+    
+    # 2. Clear existing brands (for simplicity in demo/singleton mode)
+    db.query(models.Brand).filter_by(organization_id=org.id).delete()
+    
+    # 3. Add My Brand
+    my_brand = models.Brand(
+        organization_id=org.id,
+        name=request.brandName,
+        domain=request.website,
+        industry=request.productCategory,
+        is_competitor=False
+    )
+    db.add(my_brand)
+    
+    # 4. Add Competitors
+    for comp_name in request.competitors:
+        if comp_name and comp_name.strip():
+            comp_brand = models.Brand(
+                organization_id=org.id,
+                name=comp_name.strip(),
+                is_competitor=True
+            )
+            db.add(comp_brand)
+    
+    db.commit()
+    return {"status": "success", "org_id": org.id}
 
 class ScanStatusResponse(BaseModel):
     job_id: str
@@ -52,19 +119,29 @@ class ScanStatusResponse(BaseModel):
     current_model: Optional[str] = None
     results: List[Dict[str, Any]] = []
 
-# --- Background Tasks ---
+async def run_scan_worker(job_id: str, prompts: List[PromptDTO], model_names: List[str]):
+    """Background worker to run the scan AND process the pipeline"""
+    # Debug current loop
+    try:
+        loop = asyncio.get_running_loop()
+        print(f"DEBUG: run_scan_worker starting. Loop type: {type(loop)}")
+    except Exception as e:
+        print(f"DEBUG: Could not get running loop: {e}")
 
-async def run_scan_worker(job_id: str, prompts: List[Any], model_names: List[str]):
-    """Background worker to run the scan"""
     db = SessionLocal()
+    # Log to file for debugging
+    log_file = "scan.log"
+    try:
+        with open(log_file, "a") as f:
+            f.write(f"\n[{datetime.now()}] Starting scan job {job_id} with {len(prompts)} prompts...\n")
+    except:
+        pass
+
     try:
         orchestrator = ScanOrchestrator(db=db)
-        # Initialize browser (headless=True for server)
         await orchestrator.initialize(headless=True)
         
-        # Verify/Login to models (Mock login check for now if cookies not set)
-        # In real usage, you'd need the browser context with cookies.
-        
+        # Note: We pass the DTOs directly. The Orchestrator expects objects with .id and .query_text
         config = ScanConfig(
             models=model_names,
             max_prompts=len(prompts),
@@ -74,9 +151,125 @@ async def run_scan_worker(job_id: str, prompts: List[Any], model_names: List[str
         await orchestrator.run_scan(prompts, config, job_id=job_id)
         await orchestrator.close()
         
+        # --- PIPELINE STEP 2: PROCESSING & ANALYTICS ---
+        print(f"DEBUG: Starting Pipeline Processing for job {job_id}")
+        
+        # 1. Fetch Job and Context
+        job = db.query(models.ScanJob).filter(models.ScanJob.id == job_id).first()
+        org_id = job.organization_id
+        
+        my_brand = db.query(models.Brand).filter_by(organization_id=org_id, is_competitor=False).first()
+        competitors = db.query(models.Brand).filter_by(organization_id=org_id, is_competitor=True).all()
+        competitor_names = [c.name for c in competitors]
+        
+        # 2. Extraction
+        extraction_engine = ExtractionEngine(custom_brands=[my_brand.name] + competitor_names)
+        processed_results = []
+        
+        for result in job.results:
+            # 2. Extraction
+            ext_result = extraction_engine.extract(
+                result.raw_response, 
+                target_brand=my_brand.name, 
+                competitor_brands=competitor_names
+            )
+
+            # Save Mentions to DB
+            for brand_data in ext_result.brands:
+                # Find brand ID
+                b_id = next((b.id for b in [my_brand] + competitors if b.name.strip().lower() == brand_data.name.strip().lower()), None)
+                
+                mention_db = models.Mention(
+                    scan_result_id=result.id,
+                    brand_id=b_id,
+                    extracted_name=brand_data.name,
+                    rank_position=brand_data.rank,
+                    mention_type="recommended" if brand_data.is_recommended else "neutral",
+                    sentiment_score=1.0 if brand_data.strength.value == "high" else (0.6 if brand_data.strength.value == "medium" else 0.3),
+                    citation_url=brand_data.citations[0] if brand_data.citations else None,
+                    context_text=brand_data.context[:500]
+                )
+                db.add(mention_db)
+            
+            # Convert to dict format expected by Calculator
+            result_dict = {
+                "brands": [
+                    {
+                        "name": m.name,
+                        "rank": m.rank,
+                        "strength": m.strength.value,
+                        "is_recommended": m.is_recommended,
+                        "citations": m.citations,
+                        "context": m.context[:100]
+                    }
+                    for m in ext_result.brands
+                ],
+                "model": result.model_name
+            }
+            processed_results.append(result_dict)
+            
+        # 3. SoM Calculation
+        som_calculator = SoMCalculator(my_brand.name, competitor_names)
+        som_snapshot_data = som_calculator.calculate(processed_results, scan_id=job_id)
+        
+        # 4. Competitive Insights
+        print(f"DEBUG: Generating Competitive Insights for job {job_id}")
+        insights_data = analyze_competition(
+            processed_results, 
+            {
+                "your_som": som_snapshot_data.your_som,
+                "top_competitor": som_snapshot_data.top_competitor,
+                "top_competitor_som": som_snapshot_data.top_competitor_som
+            },
+            my_brand.name,
+            competitor_names
+        )
+        
+        # 5. Save Snapshots to DB for ALL brands
+        for brand_som in som_snapshot_data.brands:
+            # Find brand ID
+            b_id = next((b.id for b in [my_brand] + competitors if b.name.lower() == brand_som.name.lower()), None)
+            if not b_id: continue
+            
+            snapshot_db = models.SoMSnapshot(
+                scan_job_id=job_id,
+                brand_id=b_id,
+                overall_som=brand_som.som_percentage / 100.0,
+                model_breakdown=brand_som.model_breakdown
+            )
+            db.add(snapshot_db)
+            
+        # 6. Save Insights to DB
+        for insight in insights_data.get("top_insights", []):
+            comp_brand = next((c for c in competitors if c.name.lower() == (insight.get("competitor") or "").lower()), None)
+            insight_db = models.CompetitiveInsight(
+                organization_id=org_id,
+                competitor_brand_id=comp_brand.id if comp_brand else None,
+                insight_type=insight["type"],
+                description=insight["description"],
+                confidence=insight["confidence"]
+            )
+            db.add(insight_db)
+            
+        db.commit()
+        
+        print(f"DEBUG: Pipeline Complete. Snapshots and {len(insights_data.get('top_insights', []))} insights saved. SoM: {som_snapshot_data.your_som}%")
+
+        try:
+            with open(log_file, "a") as f:
+                f.write(f"[{datetime.now()}] Scan job {job_id} completed successfully. SoM calculated.\n")
+        except:
+            pass
+        
     except Exception as e:
-        print(f"Scan Worker Failed: {e}")
-        # Update job status to failed
+        error_msg = f"[{datetime.now()}] Scan Worker Failed for job {job_id}: {str(e)}\nTraceback:\n{traceback.format_exc()}\n"
+        print(error_msg)
+        try:
+            with open(log_file, "a") as f:
+                f.write(error_msg)
+        except:
+            pass
+            
         job = db.query(models.ScanJob).filter(models.ScanJob.id == job_id).first()
         if job:
             job.status = "failed"
@@ -84,37 +277,26 @@ async def run_scan_worker(job_id: str, prompts: List[Any], model_names: List[str
     finally:
         db.close()
 
-import os
-from pathlib import Path
-
-# ... (existing imports)
-
 # --- Session Status Endpoint ---
 @app.get("/sessions/status")
 def get_session_status():
     """Check which models have saved sessions"""
-    # Assuming sessions are stored in "sessions/" relative to project root or backend
-    # Based on SessionManager, it's in project_root/sessions
-    
-    # We need to find the project root. 
-    # Current file is backend/app/main.py
-    # SessionManager says: Path(__file__).parent.parent.parent / "sessions"
-    # So: backend/app/ -> backend/ -> root/ -> sessions/
-    
-    base_dir = Path(__file__).resolve().parent.parent.parent
+    # Current file is backend/app/main.py -> backend/app/ -> backend/
+    base_dir = Path(__file__).resolve().parent.parent
     session_dir = base_dir / "sessions"
     
     models = ["chatgpt", "gemini", "perplexity"]
     status = {}
     
     for model in models:
-        # Check if file exists and is not empty
         file_path = session_dir / f"{model}_session"
-        status[model] = file_path.exists() and file_path.stat().st_size > 0
+        # Check if file exists and has content
+        status[model] = file_path.exists() and file_path.stat().st_size > 10
         
     return {"sessions": status}
 
 # --- API Endpoints ---
+
 @app.get("/health")
 def health_check():
     return {"status": "healthy", "mode": "observational"}
@@ -138,11 +320,28 @@ def seed_data(db: Session = Depends(get_db)):
         return {"message": "Seeded", "org_id": org.id}
     return {"message": "Already seeded"}
 
-@app.get("/dashboard/stats")
-def get_stats(db: Session = Depends(get_db)):
-    """Get Share of Model stats (Mocked logic for V1 visualization)"""
-    # For MVP, we'll return a calculated simulation if no real data exists.
+@app.get("/config")
+def get_config(db: Session = Depends(get_db)):
+    """Get active organization and brand configuration"""
+    org = db.query(models.Organization).first()
+    if not org:
+        return {"error": "No organization found. Please run /seed first."}
     
+    brand = db.query(models.Brand).filter_by(organization_id=org.id, is_competitor=False).first()
+    competitors = db.query(models.Brand).filter_by(organization_id=org.id, is_competitor=True).all()
+    
+    return {
+        "org_id": org.id, # Maintain compatibility with frontend
+        "organization_id": org.id,
+        "brands": [ # Maintain compatibility
+            {"name": b.name, "is_competitor": b.is_competitor} 
+            for b in db.query(models.Brand).filter_by(organization_id=org.id).all()
+        ]
+    }
+
+@app.get("/dashboard/demo-stats")
+def get_demo_stats():
+    """Get Mocked Share of Model stats for Demo View"""
     return {
         "share_of_model": [
             {"model": "GPT-4", "value": 45},
@@ -176,6 +375,117 @@ def get_stats(db: Session = Depends(get_db)):
         ]
     }
 
+@app.get("/dashboard/stats")
+def get_stats(db: Session = Depends(get_db)):
+    """Get Real Share of Model stats from Database"""
+    # 1. Get Latest Scan Job with snapshots
+    latest_job = db.query(models.ScanJob).filter(models.ScanJob.status == "completed").order_by(models.ScanJob.created_at.desc()).first()
+    
+    org = db.query(models.Organization).first()
+    if not org:
+        return {"status": "empty", "message": "No organization found."}
+        
+    my_brand = db.query(models.Brand).filter_by(organization_id=org.id, is_competitor=False).first()
+    brand_name = my_brand.name if my_brand else "Your Brand"
+
+    if not latest_job:
+        # Check if any job is running
+        running_job = db.query(models.ScanJob).filter(models.ScanJob.status.in_(["pending", "running"])).first()
+        if running_job:
+            return {
+                "status": "processing",
+                "message": "A scan is currently in progress...",
+                "your_brand": brand_name
+            }
+        return {"status": "empty", "message": "No scans completed yet.", "your_brand": brand_name}
+
+    # 2. Get snapshots for this job (All brands)
+    snapshots = db.query(models.SoMSnapshot).filter_by(scan_job_id=latest_job.id).all()
+    
+    # 3. Format Competitor Ranking
+    rankings = []
+    share_of_model = []
+    your_som = 0
+    
+    # We need brands to get names
+    brands = {b.id: b for b in db.query(models.Brand).filter_by(organization_id=org.id).all()}
+    
+    for s in snapshots:
+        b = brands.get(s.brand_id)
+        if not b: continue
+        
+        rankings.append({
+            "name": b.name,
+            "som": int(s.overall_som * 100),
+            "trend": 0 # TODO: Calculate trend from previous job
+        })
+        
+        if b.id == my_brand.id:
+            your_som = int(s.overall_som * 100)
+            share_of_model = [{"model": k, "value": int(v)} for k, v in s.model_breakdown.items()]
+
+    rankings.sort(key=lambda x: x["som"], reverse=True)
+
+    # 4. Get Insights
+    insights_db = db.query(models.CompetitiveInsight).filter_by(organization_id=org.id).order_by(models.CompetitiveInsight.created_at.desc()).limit(5).all()
+    insights = [
+        {
+            "type": i.insight_type,
+            "description": i.description,
+            "action": "Investigate further" # Placeholder action if not stored
+        }
+        for i in insights_db
+    ]
+
+    # 5. Prompt Performance (Sample of latest results)
+    # We want a table: Prompt | Model A Rank | Model B Rank ...
+    # This is complex to pivot in SQL, so we'll do a simplified version
+    prompt_performance = []
+    latest_results = db.query(models.ScanResult).filter_by(scan_job_id=latest_job.id).all()
+    
+    # Organize results by prompt_id
+    perf_by_prompt = {}
+    for res in latest_results:
+        if res.prompt_id not in perf_by_prompt:
+            p = db.query(models.Prompt).filter_by(id=res.prompt_id).first()
+            perf_by_prompt[res.prompt_id] = {"text": p.query_text if p else "Unknown", "models": {}}
+        
+        # Find my brand's rank in this result
+        my_mention = None
+        if my_brand:
+            my_mention = db.query(models.Mention).filter_by(scan_result_id=res.id, brand_id=my_brand.id).first()
+        perf_by_prompt[res.prompt_id]["models"][res.model_name] = my_mention.rank_position if my_mention else "✗"
+
+    for p_id, p_data in list(perf_by_prompt.items())[:10]: # Limit to 10 for dashboard
+        prompt_performance.append({
+            "prompt": p_data["text"],
+            "gpt": p_data["models"].get("chatgpt", "✗"),
+            "gemini": p_data["models"].get("gemini", "✗"),
+            "perplexity": p_data["models"].get("perplexity", "✗"),
+            "status": "WINNING" if any(isinstance(v, int) and v == 1 for v in p_data["models"].values()) else ("PARTIAL" if any(isinstance(v, int) for v in p_data["models"].values()) else "LOSING")
+        })
+
+    # Calculate Top Model
+    top_model = "None"
+    top_val = -1
+    if share_of_model:
+        for m in share_of_model:
+            if m["value"] > top_val:
+                top_val = m["value"]
+                top_model = m["model"]
+
+    return {
+        "status": "ready",
+        "your_brand": brand_name,
+        "your_som": your_som,
+        "share_of_model": share_of_model,
+        "competitor_ranking": rankings,
+        "top_insights": insights,
+        "prompt_performance": prompt_performance,
+        "top_model": top_model,
+        "last_scan": latest_job.created_at.isoformat()
+    }
+
 @app.post("/scan/start")
 def start_scan(request: ScanRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     """Start a real scan job in the background"""
@@ -190,21 +500,21 @@ def start_scan(request: ScanRequest, background_tasks: BackgroundTasks, db: Sess
     db.refresh(job)
     
     # 2. Get Prompts (Active ones)
-    prompts = db.query(models.Prompt).filter_by(
+    orm_prompts = db.query(models.Prompt).filter_by(
         organization_id=request.organization_id,
         is_active=True
     ).all()
     
-    if not prompts:
+    prompts_dto = []
+    
+    if not orm_prompts:
         # Fallback: Generate minimal prompts if none exist
-        # This prevents the "scan does nothing" error for new users
-        # Fetch brand info
         brand = db.query(models.Brand).filter_by(organization_id=request.organization_id, is_competitor=False).first()
         comps = db.query(models.Brand).filter_by(organization_id=request.organization_id, is_competitor=True).all()
         
         if brand:
             gen = PromptGenerator(db)
-            prompts = gen.generate_prompts(
+            generated_prompts = gen.generate_prompts(
                 brand_name=brand.name,
                 product_category=brand.industry or "Software",
                 competitors=[c.name for c in comps],
@@ -212,16 +522,24 @@ def start_scan(request: ScanRequest, background_tasks: BackgroundTasks, db: Sess
                 max_prompts=10,
                 save_to_db=True
             )
+            # generated_prompts are GeneratedPrompt objects (dataclass)
+            prompts_dto = [PromptDTO(p.id, p.query_text, p.category) for p in generated_prompts]
+    else:
+        # Convert ORM prompts to DTOs to detach them from the session
+        prompts_dto = [PromptDTO(p.id, p.query_text, p.category) for p in orm_prompts]
+    
+    # Apply limit if requested
+    if request.limit and request.limit > 0:
+        prompts_dto = prompts_dto[:request.limit]
     
     # 3. Queue Background Task
-    # We pass the prompt objects (or their data) to the worker
-    background_tasks.add_task(run_scan_worker, job.id, prompts, request.models)
+    background_tasks.add_task(run_scan_worker, job.id, prompts_dto, request.models)
     
     return {
         "job_id": job.id,
         "status": "pending",
-        "prompt_count": len(prompts),
-        "message": f"Scan started with {len(prompts)} prompts across {request.models}"
+        "prompt_count": len(prompts_dto),
+        "message": f"Scan started with {len(prompts_dto)} prompts across {request.models}"
     }
 
 @app.get("/scan/{job_id}/status")
@@ -251,20 +569,6 @@ def get_scan_status(job_id: str, db: Session = Depends(get_db)):
         "total": total,
         "results": results
     }
-
-@app.get("/config")
-def get_config(db: Session = Depends(get_db)):
-    """Get current org config for the frontend to know who we are tracking"""
-    org = db.query(models.Organization).first()
-    if not org:
-        return {"error": "No organization found. Please run seed."}
-    
-    brands = db.query(models.Brand).filter_by(organization_id=org.id).all()
-    return {
-        "org_id": org.id,
-        "brands": [{"name": b.name, "is_competitor": b.is_competitor} for b in brands]
-    }
-
 
 # --- Intelligence Engine Endpoints ---
 
@@ -318,14 +622,8 @@ def generate_insights(request: InsightRequest):
 def generate_prompts(request: PromptGenerationRequest, db: Session = Depends(get_db)):
     """
     Generate buyer-intent prompts for scanning.
-    
-    This is Phase 2 of the MVP: Prompt Intelligence Engine.
     """
     generator = PromptGenerator(db)
-    
-    # Get Organization ID (For MVP assuming single org or from headers, but let's just query first)
-    # Ideally request should have org_id, but prompt schema might not have it.
-    # We'll fetch the first org.
     org = db.query(models.Organization).first()
     org_id = org.id if org else None
     
@@ -340,7 +638,6 @@ def generate_prompts(request: PromptGenerationRequest, db: Session = Depends(get
         save_to_db=True
     )
     
-    # Convert to response format
     prompts = [
         PromptResponse(
             id=p.id,

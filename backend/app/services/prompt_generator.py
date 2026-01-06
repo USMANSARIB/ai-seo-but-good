@@ -49,14 +49,14 @@ class PromptGenerator:
     
     # Default templates (fallback)
     DEFAULT_TEMPLATES = [
-        PromptTemplate("best_x", "Best {product_category}", "general", "global", 1.0),
-        PromptTemplate("best_x", "Best {product_category} for small teams", "general", "global", 1.0),
-        PromptTemplate("best_x", "Best {product_category} for startups", "general", "global", 0.9),
-        PromptTemplate("alternatives", "{brand_name} alternatives", "general", "global", 1.0),
-        PromptTemplate("alternatives", "Alternatives to {brand_name}", "general", "global", 1.0),
-        PromptTemplate("alternatives", "Best {brand_name} alternatives for small business", "general", "global", 0.8),
-        PromptTemplate("for_teams", "{product_category} for remote teams", "general", "global", 0.7),
-        PromptTemplate("comparison", "{brand_name} vs {competitor_name}", "general", "global", 0.9),
+        PromptTemplate("best_x", "Best {product_category}. Please include citations or official URLs for your recommendations.", "general", "global", 1.0),
+        PromptTemplate("best_x", "Best {product_category} for small teams. Please include citations or official URLs for your recommendations.", "general", "global", 1.0),
+        PromptTemplate("best_x", "Best {product_category} for startups. Please include citations or official URLs for your recommendations.", "general", "global", 0.9),
+        PromptTemplate("alternatives", "{brand_name} alternatives. Please include citations or official URLs for each.", "general", "global", 1.0),
+        PromptTemplate("alternatives", "Alternatives to {brand_name}. Please include citations or official URLs for each.", "general", "global", 1.0),
+        PromptTemplate("alternatives", "Best {brand_name} alternatives for small business. Please include citations or official URLs for each.", "general", "global", 0.8),
+        PromptTemplate("for_teams", "{product_category} for remote teams. Please include citations or official URLs.", "general", "global", 0.7),
+        PromptTemplate("comparison", "{brand_name} vs {competitor_name}. Please include citations or official URLs for facts mentioned.", "general", "global", 0.9),
     ]
     
     def __init__(self, db: Optional[Session] = None, templates: Optional[List[PromptTemplate]] = None):

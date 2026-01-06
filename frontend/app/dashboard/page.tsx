@@ -13,6 +13,11 @@ interface DashboardData {
     your_som?: number;
     your_brand?: string;
     top_insights?: { type: string; description: string; action: string }[];
+    prompt_performance?: { prompt: string; gpt: any; gemini: any; perplexity: any; status: string }[];
+    status?: "empty" | "processing" | "ready";
+    message?: string;
+    last_scan?: string;
+    top_model?: string;
 }
 
 export default function DashboardPage() {
@@ -37,6 +42,60 @@ export default function DashboardPage() {
         return (
             <div className="min-h-screen bg-background flex items-center justify-center">
                 <div className="p-8 font-mono text-text-secondary">LOADING INTELLIGENCE...</div>
+            </div>
+        );
+    }
+
+    // Empty State
+    if (data?.status === "empty") {
+        return (
+            <div className="min-h-screen bg-background text-foreground flex flex-col">
+                <Navbar />
+                <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
+                    <div className="w-16 h-16 bg-surface border border-border flex items-center justify-center mb-6 text-2xl">
+                        📊
+                    </div>
+                    <h1 className="text-2xl font-bold text-text-primary mb-2">
+                        {data?.your_brand && data.your_brand !== "Your Brand"
+                            ? `${data.your_brand} Intelligence`
+                            : "No Intelligence Data Yet"}
+                    </h1>
+                    <p className="text-text-secondary max-w-md mb-8">
+                        We haven't scanned your brand visibility yet. Run your first scan to generate real-time Share of Model insights.
+                    </p>
+                    <Link
+                        href="/scan"
+                        className="bg-text-primary text-background px-6 py-3 text-sm font-bold hover:bg-white transition-colors"
+                    >
+                        Start First Scan →
+                    </Link>
+                </div>
+                <Footer />
+            </div>
+        );
+    }
+
+    // Processing State
+    if (data?.status === "processing") {
+        return (
+            <div className="min-h-screen bg-background text-foreground flex flex-col">
+                <Navbar />
+                <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
+                    <div className="w-16 h-16 bg-surface border border-border flex items-center justify-center mb-6 animate-pulse">
+                        ⏳
+                    </div>
+                    <h1 className="text-2xl font-bold text-text-primary mb-2">Analyzing Visibility...</h1>
+                    <p className="text-text-secondary max-w-md mb-8">
+                        {data.message || "We are processing your latest scan results. This might take a few moments."}
+                    </p>
+                    <Link
+                        href="/scan"
+                        className="border border-border text-text-primary px-6 py-3 text-sm font-bold hover:bg-surface transition-colors"
+                    >
+                        View Scan Progress
+                    </Link>
+                </div>
+                <Footer />
             </div>
         );
     }
@@ -108,14 +167,16 @@ export default function DashboardPage() {
                                 <div className="border border-border bg-surface p-5">
                                     <p className="text-xs font-mono text-text-secondary mb-2">YOUR SOM</p>
                                     <p className="text-4xl font-bold text-text-primary">
-                                        {data?.your_som ?? 42}%
+                                        {data?.your_som ?? 0}%
                                     </p>
                                     <p className="text-xs text-green-500 mt-2">↑ 3.2% from last scan</p>
                                 </div>
 
                                 <div className="border border-border bg-surface p-5">
                                     <p className="text-xs font-mono text-text-secondary mb-2">TOP MODEL</p>
-                                    <p className="text-4xl font-bold text-text-primary">GPT-4</p>
+                                    <p className="text-4xl font-bold text-text-primary">
+                                        {data?.top_model ?? "N/A"}
+                                    </p>
                                     <p className="text-xs text-text-secondary mt-2">Best visibility source</p>
                                 </div>
 
@@ -131,8 +192,12 @@ export default function DashboardPage() {
 
                                 <div className="border border-border bg-surface p-5">
                                     <p className="text-xs font-mono text-text-secondary mb-2">PROMPTS ANALYZED</p>
-                                    <p className="text-4xl font-bold text-text-primary">156</p>
-                                    <p className="text-xs text-text-secondary mt-2">Last scan: 2 hours ago</p>
+                                    <p className="text-4xl font-bold text-text-primary">
+                                        {data?.prompt_performance?.length ?? 0}
+                                    </p>
+                                    <p className="text-xs text-text-secondary mt-2">
+                                        {data?.last_scan ? `Last scan: ${new Date(data.last_scan).toLocaleTimeString()}` : "No scans yet"}
+                                    </p>
                                 </div>
                             </div>
 
@@ -164,65 +229,35 @@ export default function DashboardPage() {
 
                                 {/* Insight Cards */}
                                 <div className="space-y-4">
-                                    <div className="border border-border p-4 bg-background">
-                                        <div className="flex items-start gap-4">
-                                            <div className="w-8 h-8 bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-500 text-sm">
-                                                1
-                                            </div>
-                                            <div className="flex-1">
-                                                <h4 className="font-bold text-text-primary">Citation Gap</h4>
-                                                <p className="text-sm text-text-secondary mt-1">
-                                                    Salesforce has 12 more AI-cited sources than you. AI frequently cites their pricing page and comparison articles.
-                                                </p>
-                                                <div className="mt-3 p-3 bg-surface border border-border">
-                                                    <p className="text-xs font-mono text-text-secondary">ACTION:</p>
-                                                    <p className="text-sm text-text-primary">
-                                                        Create a detailed pricing page and "vs Competitor" comparison content.
-                                                    </p>
+                                    {data?.top_insights && data.top_insights.length > 0 ? (
+                                        data.top_insights.map((insight, idx) => (
+                                            <div key={idx} className="border border-border p-4 bg-background">
+                                                <div className="flex items-start gap-4">
+                                                    <div className="w-8 h-8 bg-primary/10 border border-primary/30 flex items-center justify-center text-primary text-sm">
+                                                        {idx + 1}
+                                                    </div>
+                                                    <div className="flex-1">
+                                                        <h4 className="font-bold text-text-primary capitalize">
+                                                            {insight.type.replace("_", " ")}
+                                                        </h4>
+                                                        <p className="text-sm text-text-secondary mt-1">
+                                                            {insight.description}
+                                                        </p>
+                                                        <div className="mt-3 p-3 bg-surface border border-border">
+                                                            <p className="text-xs font-mono text-text-secondary">ACTION:</p>
+                                                            <p className="text-sm text-text-primary">
+                                                                {insight.action}
+                                                            </p>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
+                                        ))
+                                    ) : (
+                                        <div className="text-center py-12 text-text-secondary">
+                                            No specific insights generated for this scan yet.
                                         </div>
-                                    </div>
-
-                                    <div className="border border-border p-4 bg-background">
-                                        <div className="flex items-start gap-4">
-                                            <div className="w-8 h-8 bg-orange-500/10 border border-orange-500/30 flex items-center justify-center text-orange-500 text-sm">
-                                                2
-                                            </div>
-                                            <div className="flex-1">
-                                                <h4 className="font-bold text-text-primary">Feature Narrative Gap</h4>
-                                                <p className="text-sm text-text-secondary mt-1">
-                                                    Zoho is associated with 'ease of use' 8 times, you only 2 times. AI sees them as simpler.
-                                                </p>
-                                                <div className="mt-3 p-3 bg-surface border border-border">
-                                                    <p className="text-xs font-mono text-text-secondary">ACTION:</p>
-                                                    <p className="text-sm text-text-primary">
-                                                        Strengthen your 'ease of use' narrative in public content and documentation.
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="border border-border p-4 bg-background">
-                                        <div className="flex items-start gap-4">
-                                            <div className="w-8 h-8 bg-yellow-500/10 border border-yellow-500/30 flex items-center justify-center text-yellow-500 text-sm">
-                                                3
-                                            </div>
-                                            <div className="flex-1">
-                                                <h4 className="font-bold text-text-primary">Position Gap</h4>
-                                                <p className="text-sm text-text-secondary mt-1">
-                                                    You are recommended but never as the first choice. AI considers you a secondary option.
-                                                </p>
-                                                <div className="mt-3 p-3 bg-surface border border-border">
-                                                    <p className="text-xs font-mono text-text-secondary">ACTION:</p>
-                                                    <p className="text-sm text-text-primary">
-                                                        Identify what makes #1 choices stand out and address those gaps.
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -248,34 +283,36 @@ export default function DashboardPage() {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <tr className="border-b border-border">
-                                            <td className="py-3 text-text-primary">Best CRM for small teams</td>
-                                            <td className="py-3 text-green-500">✓ #1</td>
-                                            <td className="py-3 text-yellow-500">✓ #2</td>
-                                            <td className="py-3 text-green-500">✓ #1</td>
-                                            <td className="py-3"><span className="px-2 py-1 bg-green-500/10 text-green-500 text-xs">WINNING</span></td>
-                                        </tr>
-                                        <tr className="border-b border-border">
-                                            <td className="py-3 text-text-primary">HubSpot alternatives</td>
-                                            <td className="py-3 text-yellow-500">✓ #3</td>
-                                            <td className="py-3 text-red-500">✗</td>
-                                            <td className="py-3 text-yellow-500">✓ #2</td>
-                                            <td className="py-3"><span className="px-2 py-1 bg-yellow-500/10 text-yellow-500 text-xs">PARTIAL</span></td>
-                                        </tr>
-                                        <tr className="border-b border-border">
-                                            <td className="py-3 text-text-primary">Best CRM in India</td>
-                                            <td className="py-3 text-red-500">✗</td>
-                                            <td className="py-3 text-red-500">✗</td>
-                                            <td className="py-3 text-red-500">✗</td>
-                                            <td className="py-3"><span className="px-2 py-1 bg-red-500/10 text-red-500 text-xs">LOSING</span></td>
-                                        </tr>
-                                        <tr className="border-b border-border">
-                                            <td className="py-3 text-text-primary">CRM for remote teams</td>
-                                            <td className="py-3 text-green-500">✓ #1</td>
-                                            <td className="py-3 text-green-500">✓ #1</td>
-                                            <td className="py-3 text-green-500">✓ #1</td>
-                                            <td className="py-3"><span className="px-2 py-1 bg-green-500/10 text-green-500 text-xs">WINNING</span></td>
-                                        </tr>
+                                        {data?.prompt_performance && data.prompt_performance.length > 0 ? (
+                                            data.prompt_performance.map((perf, idx) => (
+                                                <tr key={idx} className="border-b border-border">
+                                                    <td className="py-3 text-text-primary max-w-xs truncate">{perf.prompt}</td>
+                                                    <td className={`py-3 ${perf.gpt === 1 ? 'text-green-500' : (typeof perf.gpt === 'number' ? 'text-yellow-500' : 'text-red-500')}`}>
+                                                        {typeof perf.gpt === 'number' ? `✓ #${perf.gpt}` : '✗'}
+                                                    </td>
+                                                    <td className={`py-3 ${perf.gemini === 1 ? 'text-green-500' : (typeof perf.gemini === 'number' ? 'text-yellow-500' : 'text-red-500')}`}>
+                                                        {typeof perf.gemini === 'number' ? `✓ #${perf.gemini}` : '✗'}
+                                                    </td>
+                                                    <td className={`py-3 ${perf.perplexity === 1 ? 'text-green-500' : (typeof perf.perplexity === 'number' ? 'text-yellow-500' : 'text-red-500')}`}>
+                                                        {typeof perf.perplexity === 'number' ? `✓ #${perf.perplexity}` : '✗'}
+                                                    </td>
+                                                    <td className="py-3">
+                                                        <span className={`px-2 py-1 text-xs ${perf.status === 'WINNING' ? 'bg-green-500/10 text-green-500' :
+                                                            perf.status === 'PARTIAL' ? 'bg-yellow-500/10 text-yellow-500' :
+                                                                'bg-red-500/10 text-red-500'
+                                                            }`}>
+                                                            {perf.status}
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            ))
+                                        ) : (
+                                            <tr>
+                                                <td colSpan={5} className="py-8 text-center text-text-secondary">
+                                                    No prompt performance data available.
+                                                </td>
+                                            </tr>
+                                        )}
                                     </tbody>
                                 </table>
                             </div>

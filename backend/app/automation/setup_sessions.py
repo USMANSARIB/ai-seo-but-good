@@ -14,18 +14,18 @@ from .session_manager import SessionManager
 
 async def main():
     print("""
-╔══════════════════════════════════════════════════════════════╗
-║         ModelScope AI - Session Setup Wizard                 ║
-╠══════════════════════════════════════════════════════════════╣
-║  This tool helps you log into AI models for scanning.        ║
-║  Your sessions will be saved and reused automatically.       ║
-║                                                               ║
-║  IMPORTANT:                                                   ║
-║  - A browser window will open for each model                 ║
-║  - Log in manually with your account                         ║
-║  - Press ENTER in this terminal when done                    ║
-║  - Your login will be saved for future scans                 ║
-╚══════════════════════════════════════════════════════════════╝
+    ************************************************************
+             ModelScope AI - Session Setup Wizard
+    ************************************************************
+      This tool helps you log into AI models for scanning.
+      Your sessions will be saved and reused automatically.
+
+      IMPORTANT:
+      - A browser window will open for each model
+      - Log in manually with your account
+      - Type 'done' in this terminal when you are ready
+      - The script will then save the session and move to the next model
+    ************************************************************
     """)
     
     manager = SessionManager()
@@ -54,27 +54,27 @@ async def main():
             selected = models
     
     for model in selected:
-        print(f"\n{'─'*50}")
+        print(f"\n{'-'*50}")
         print(f"Setting up: {model.upper()}")
-        print(f"{'─'*50}")
+        print(f"{'-'*50}")
         
         success = await manager.verify_login(model)
         results[model] = success
         
         if success:
-            print(f"✅ {model} session saved successfully!")
+            print(f"[SUCCESS] {model} session saved successfully!")
         else:
-            print(f"❌ {model} setup failed. You can retry later.")
+            print(f"[FAILED] {model} setup failed. You can retry later.")
     
     await manager.close()
     
     # Summary
-    print(f"\n{'═'*50}")
+    print(f"\n{'='*50}")
     print("SETUP SUMMARY")
-    print(f"{'═'*50}")
+    print(f"{'='*50}")
     
     for model, success in results.items():
-        status = "✅ Ready" if success else "❌ Not configured"
+        status = "READY" if success else "NOT CONFIGURED"
         print(f"  {model}: {status}")
     
     ready_count = sum(1 for v in results.values() if v)

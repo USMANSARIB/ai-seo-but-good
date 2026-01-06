@@ -23,18 +23,18 @@ export default function Home() {
             Understand why competitors win. Take back your AI visibility.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link
-              href="/onboarding"
-              className="bg-text-primary text-background px-8 py-4 text-sm font-bold hover:bg-white transition-colors"
-            >
-              Start Your First Scan →
-            </Link>
-            <Link
-              href="/dashboard"
-              className="border border-border text-text-primary px-8 py-4 text-sm font-bold hover:bg-surface transition-colors"
-            >
-              View Demo Dashboard
-            </Link>
+                            <Link
+                                href="/onboarding"
+                                className="bg-text-primary text-background px-8 py-4 text-sm font-bold hover:bg-white transition-colors"
+                            >
+                                Start Tracking →
+                            </Link>
+                            <Link
+                                href="/demo"
+                                className="border border-border text-text-primary px-8 py-4 text-sm font-bold hover:bg-surface transition-colors"
+                            >
+                                View Live Demo
+                            </Link>
           </div>
         </div>
       </section>

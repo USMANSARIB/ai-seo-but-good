@@ -40,11 +40,21 @@ export default function OnboardingPage() {
     const handleSubmit = async () => {
         setLoading(true);
 
-        // In real app, this would call the API
-        // For now, simulate and redirect to dashboard
-        await new Promise(resolve => setTimeout(resolve, 2000));
+        try {
+            const res = await fetch("http://127.0.0.1:8000/onboarding", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(formData)
+            });
 
-        router.push("/dashboard");
+            if (!res.ok) throw new Error("Failed to save onboarding data");
+
+            router.push("/dashboard");
+        } catch (err) {
+            console.error(err);
+            alert("Failed to save brand details. Is the backend running?");
+            setLoading(false);
+        }
     };
 
     return (
