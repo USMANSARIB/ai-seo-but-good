@@ -9,7 +9,14 @@ Usage:
 """
 
 import asyncio
-from .session_manager import SessionManager
+import sys
+from pathlib import Path
+
+# Add project root to path
+project_root = Path(__file__).resolve().parent.parent.parent.parent
+sys.path.insert(0, str(project_root))
+
+from backend.app.automation.session_manager import SessionManager
 
 
 async def main():

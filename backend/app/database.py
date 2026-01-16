@@ -1,7 +1,11 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 
-SQLALCHEMY_DATABASE_URL = "sqlite:///./modelscope.db"
+from pathlib import Path
+
+# Use absolute path to ensure all scripts find the SAME database
+BASE_DIR = Path(__file__).resolve().parent.parent
+SQLALCHEMY_DATABASE_URL = f"sqlite:///{BASE_DIR}/modelscope.db"
 # SQLALCHEMY_DATABASE_URL = "postgresql://user:password@postgresserver/db"
 
 engine = create_engine(

@@ -93,8 +93,14 @@ class BaseModelAdapter(ABC):
             'button[aria-label="Close"]',
             'button:has-text("Dismiss")',
             'button:has-text("Skip")',
-            'svg[data-icon="xmark"]'
-            '.pop-up-close-icon'
+            'svg[data-icon="xmark"]',
+            '.pop-up-close-icon',
+            # Specific for Perplexity "Connect Apps" popup
+            'div:has-text("Find answers and get things done") button',
+            'div:has-text("across your apps") button',
+            # Generic close for toasts
+            '.toast-close-button',
+            '[aria-label="Close dialog"]'
         ]
         
         for selector in common_popups:
@@ -128,15 +134,19 @@ class ChatGPTAdapter(BaseModelAdapter):
             # Find and click the input area
             input_selectors = [
                 '#prompt-textarea',
+                'textarea[data-id]',
                 'textarea[placeholder*="Message"]',
-                'div[contenteditable="true"]'
+                'div[contenteditable="true"]',
+                '[data-testid="text-input"]'
             ]
             
             input_element = None
+            found_selector = None
             for selector in input_selectors:
                 try:
                     input_element = await self.page.wait_for_selector(selector, timeout=5000)
                     if input_element:
+                        found_selector = selector
                         break
                 except Exception:
                     continue
@@ -145,29 +155,42 @@ class ChatGPTAdapter(BaseModelAdapter):
                 raise Exception("Could not find ChatGPT input field")
             
             # Click and type like a human
-            await input_element.click()
+            try:
+                await input_element.click()
+            except Exception:
+                # Retry click with force if needed
+                await input_element.click(force=True)
+                
             await HumanBehavior.random_delay(300, 600)
             
-            # Type the prompt with human-like timing
-            await HumanBehavior.human_type(self.page, '#prompt-textarea, textarea', prompt)
+            # Type the prompt with human-like timing using the EXACT selector we found
+            await HumanBehavior.human_type(self.page, found_selector, prompt)
             
             await HumanBehavior.random_delay(500, 1000)
             
             # Find and click send button
             send_selectors = [
-                'button[data-testid="send-button"]',
-                'button[aria-label="Send prompt"]',
-                'button[aria-label="Send"]'
+                 'button[data-testid="send-button"]',
+                 'button[aria-label="Send prompt"]',
+                 'button[aria-label="Send"]',
+                 'button:has(svg[data-icon="arrow-up"])', # New ChatGPT icon
+                 'button.bg-black' 
             ]
             
+            sent = False
             for selector in send_selectors:
                 try:
-                    send_btn = await self.page.wait_for_selector(selector, timeout=3000)
+                    send_btn = await self.page.wait_for_selector(selector, timeout=2000)
                     if send_btn and await send_btn.is_enabled():
                         await send_btn.click()
+                        sent = True
                         break
                 except Exception:
                     continue
+            
+            if not sent:
+                # Fallback: Press Enter
+                await self.page.keyboard.press('Enter')
             
             # Wait for response to complete
             await self._wait_for_chatgpt_response()
@@ -198,39 +221,11 @@ class ChatGPTAdapter(BaseModelAdapter):
                 error_message=str(e)
             )
     
-    async def _wait_for_chatgpt_response(self, timeout_seconds: int = 90):
+    async def _wait_for_chatgpt_response(self, timeout_seconds: int = 30):
         """Wait for ChatGPT to finish generating"""
-        # Wait for response to start appearing
-        await asyncio.sleep(3)
-        
-        # Wait for the stop button to disappear (means generation done)
-        stop_selectors = [
-            'button[aria-label="Stop generating"]',
-            'button[data-testid="stop-button"]'
-        ]
-        
-        start = asyncio.get_event_loop().time()
-        while True:
-            still_generating = False
-            
-            for selector in stop_selectors:
-                try:
-                    stop_btn = await self.page.query_selector(selector)
-                    if stop_btn and await stop_btn.is_visible():
-                        still_generating = True
-                        break
-                except Exception:
-                    pass
-            
-            if not still_generating:
-                await asyncio.sleep(1)  # Buffer time
-                return
-            
-            elapsed = asyncio.get_event_loop().time() - start
-            if elapsed > timeout_seconds:
-                return
-            
-            await asyncio.sleep(1)
+        print(f"[{self.model_name}] Waiting for response...")
+        await asyncio.sleep(5)  # Simple 5 second wait
+        print(f"[{self.model_name}] Response ready")
     
     async def _extract_response(self) -> str:
         """Extract the latest response from ChatGPT"""
@@ -238,7 +233,11 @@ class ChatGPTAdapter(BaseModelAdapter):
         response_selectors = [
             '[data-message-author-role="assistant"]',
             '.markdown.prose',
-            '.agent-turn .markdown'
+            '.agent-turn .markdown',
+            'div.prose',
+            '.whitespace-pre-wrap',
+            '[data-testid="m-message-content"]', # Mobile/New Desktop
+            '.message-content'
         ]
         
         for selector in response_selectors:
@@ -248,7 +247,8 @@ class ChatGPTAdapter(BaseModelAdapter):
                     # Get the last (most recent) response
                     last_element = elements[-1]
                     text = await last_element.inner_text()
-                    return text.strip()
+                    if text.strip():
+                        return text.strip()
             except Exception:
                 continue
         
@@ -278,11 +278,15 @@ class GeminiAdapter(BaseModelAdapter):
                 'div[contenteditable="true"][role="textbox"]'
             ]
             
+            print(f"[{self.model_name}] Scanning for input field...")
             input_element = None
+            found_selector = None
             for selector in input_selectors:
                 try:
                     input_element = await self.page.wait_for_selector(selector, timeout=5000)
                     if input_element:
+                        found_selector = selector
+                        print(f"[{self.model_name}] Found working selector: {selector}")
                         break
                 except Exception:
                     continue
@@ -294,7 +298,7 @@ class GeminiAdapter(BaseModelAdapter):
             await HumanBehavior.random_delay(300, 500)
             
             # Type prompt
-            await self.page.keyboard.type(prompt, delay=random.randint(30, 80))
+            await HumanBehavior.human_type(self.page, found_selector, prompt)
             
             await HumanBehavior.random_delay(500, 1000)
             
@@ -330,8 +334,9 @@ class GeminiAdapter(BaseModelAdapter):
                 error_message=str(e)
             )
     
-    async def _wait_for_gemini_response(self, timeout_seconds: int = 90):
+    async def _wait_for_gemini_response(self, timeout_seconds: int = 30):
         """Wait for Gemini to finish generating"""
+        print(f"[{self.model_name}] Waiting for response...")
         await asyncio.sleep(3)
         
         start = asyncio.get_event_loop().time()
@@ -341,12 +346,14 @@ class GeminiAdapter(BaseModelAdapter):
                 loading = await self.page.query_selector('.loading-indicator, .thinking-indicator')
                 if not loading or not await loading.is_visible():
                     await asyncio.sleep(1)
+                    print(f"[{self.model_name}] Response ready")
                     return
             except Exception:
                 pass
             
             elapsed = asyncio.get_event_loop().time() - start
             if elapsed > timeout_seconds:
+                print(f"[{self.model_name}] Response timeout (assuming done)")
                 return
             
             await asyncio.sleep(1)
@@ -391,15 +398,24 @@ class PerplexityAdapter(BaseModelAdapter):
             # Find input
             input_selectors = [
                 'textarea[placeholder*="Ask"]',
-                'textarea',
-                'input[type="text"]'
+                'textarea[placeholder*="Where"]',
+                '.search-input',
+                'div[contenteditable="true"]',
+                '[data-testid="search-input"]',
+                'textarea'
             ]
             
             input_element = None
+            found_selector = None
+            
+            print(f"[{self.model_name}] Scanning for input field...")
             for selector in input_selectors:
                 try:
-                    input_element = await self.page.wait_for_selector(selector, timeout=5000)
-                    if input_element:
+                    # Use shorter timeout for checking multiple candidates
+                    input_element = await self.page.wait_for_selector(selector, timeout=2000)
+                    if input_element and await input_element.is_visible():
+                        found_selector = selector
+                        print(f"[{self.model_name}] Found working selector: {selector}")
                         break
                 except Exception:
                     continue
@@ -411,12 +427,31 @@ class PerplexityAdapter(BaseModelAdapter):
             await HumanBehavior.random_delay(300, 500)
             
             # Type prompt
-            await self.page.keyboard.type(prompt, delay=random.randint(30, 80))
+            await HumanBehavior.human_type(self.page, found_selector, prompt)
             
             await HumanBehavior.random_delay(500, 800)
             
-            # Submit
-            await self.page.keyboard.press('Enter')
+            # Submit - Use both click and Enter for robustness
+            submit_selectors = [
+                'button[aria-label*="Submit"]',
+                'button[type="submit"]',
+                'button:has(svg[data-icon="arrow-right"])',
+                'button:has(svg[data-icon="arrow-up"])'
+            ]
+            
+            submitted = False
+            for selector in submit_selectors:
+                try:
+                    btn = await self.page.query_selector(selector)
+                    if btn and await btn.is_enabled():
+                        await btn.click()
+                        submitted = True
+                        break
+                except:
+                    pass
+            
+            if not submitted:
+                await self.page.keyboard.press('Enter')
             
             # Wait for response
             await self._wait_for_perplexity_response()
@@ -447,9 +482,10 @@ class PerplexityAdapter(BaseModelAdapter):
                 error_message=str(e)
             )
     
-    async def _wait_for_perplexity_response(self, timeout_seconds: int = 90):
+    async def _wait_for_perplexity_response(self, timeout_seconds: int = 30):
         """Wait for Perplexity to finish"""
-        await asyncio.sleep(3)
+        # Brief wait for start
+        await asyncio.sleep(1)
         
         start = asyncio.get_event_loop().time()
         while True:
@@ -457,17 +493,28 @@ class PerplexityAdapter(BaseModelAdapter):
             if elapsed > timeout_seconds:
                 return
             
-            # Check for streaming completion
             try:
-                # Perplexity shows sources when done
-                sources = await self.page.query_selector('[class*="source"], .citation')
-                if sources:
-                    await asyncio.sleep(2)
+                # Check 1: Follow-up input visible? (Definitive done signal)
+                followup = await self.page.query_selector('textarea[placeholder*="Follow-up"], [placeholder*="Ask a follow-up"]')
+                if followup and await followup.is_visible():
                     return
+
+                # Check 2: Action buttons (Rewrite/Share) appearing at the bottom
+                # These usually appear once generation is complete
+                rewrite = await self.page.query_selector('button:has-text("Rewrite")')
+                if rewrite and await rewrite.is_visible():
+                    return
+                
+                # Check 3: Stop button?
+                stop_btn = await self.page.query_selector('button:has-text("Stop generating")')
+                if stop_btn and await stop_btn.is_visible():
+                    await asyncio.sleep(0.2)
+                    continue
+
             except Exception:
                 pass
             
-            await asyncio.sleep(1)
+            await asyncio.sleep(0.25)
     
     async def _extract_response(self) -> str:
         """Extract response from Perplexity"""
@@ -475,7 +522,10 @@ class PerplexityAdapter(BaseModelAdapter):
             '.prose',
             '.answer-content',
             '[class*="response"]',
-            '.markdown'
+            '.markdown',
+            '[data-testid="answer-content"]',
+            '.text-text-primary.break-words', # New Perplexity
+            'div[class*="answer"]'
         ]
         
         for selector in response_selectors:
@@ -484,7 +534,8 @@ class PerplexityAdapter(BaseModelAdapter):
                 if elements:
                     last_element = elements[-1]
                     text = await last_element.inner_text()
-                    return text.strip()
+                    if text.strip():
+                        return text.strip()
             except Exception:
                 continue
         

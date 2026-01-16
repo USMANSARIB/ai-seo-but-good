@@ -32,6 +32,8 @@ from .services.som_calculator import calculate_som
 from .services.competitive_reasoning import analyze_competition
 from .services.action_center import ActionCenter, ActionItem
 from .services.knowledge_patcher import KnowledgePatcher
+from .services.attribution.engine import AttributionEngine
+from .services.attribution.connectors import GA4Connector, CRMConnector
 from .schemas.prompts import PromptGenerationRequest, PromptGenerationResponse, PromptResponse
 
 # Create Tables
@@ -78,7 +80,7 @@ class PromptCreate(BaseModel):
 
 class ScanRequest(BaseModel):
     organization_id: str
-    models: List[str] = ["chatgpt"] # Default to just one for safety
+    models: List[str] = ["chatgpt", "gemini", "perplexity"] # Default to all three as requested
     limit: Optional[int] = None
 
 class OnboardingRequest(BaseModel):
@@ -132,6 +134,7 @@ class SettingsUpdate(BaseModel):
     website: Optional[str] = None
     industry: Optional[str] = None
     competitors: Optional[List[str]] = None
+    scanConfig: Optional[Dict] = None
 
 @app.put("/settings")
 def update_settings(request: SettingsUpdate, db: Session = Depends(get_db)):
@@ -169,6 +172,15 @@ def update_settings(request: SettingsUpdate, db: Session = Depends(get_db)):
                     industry=brand.industry # inherit industry
                 ))
 
+    # Update Scan Configuration
+    if request.scanConfig:
+        current_settings = dict(org.settings) if org.settings else {}
+        current_settings.update(request.scanConfig)
+        org.settings = current_settings
+        # For SQLite JSON update, we sometimes need to flag modified if utilizing mutable JSON extension, 
+        # but re-assigning usually works or we use flag_modified. 
+        # Since we re-assigned org.settings, SQLAlchemy should pick it up.
+
     db.commit()
     return {"status": "success"}
 
@@ -200,7 +212,7 @@ async def run_scan_worker(job_id: str, prompts: List[PromptDTO], model_names: Li
 
     try:
         orchestrator = ScanOrchestrator(db=db)
-        await orchestrator.initialize(headless=True)
+        await orchestrator.initialize(headless=False)  # Must use visible browser to avoid AI detection
         
         # Note: We pass the DTOs directly. The Orchestrator expects objects with .id and .query_text
         config = ScanConfig(
@@ -252,8 +264,11 @@ async def run_scan_worker(job_id: str, prompts: List[PromptDTO], model_names: Li
                 )
                 db.add(mention_db)
             
-            # Convert to dict format expected by Calculator
+            # Convert to dict format expected by Calculator & Attribution Engine
             result_dict = {
+                "id": result.id,
+                "created_at": result.created_at.isoformat() if result.created_at else datetime.now().isoformat(),
+                "share_of_model": 100 if any(b.name.lower() == my_brand.name.lower() and b.is_recommended for b in ext_result.brands) else 0, # Simple signal for attribution
                 "brands": [
                     {
                         "name": m.name,
@@ -312,6 +327,25 @@ async def run_scan_worker(job_id: str, prompts: List[PromptDTO], model_names: Li
             )
             db.add(insight_db)
             
+        db.commit()
+        
+        # 7. Revenue Attribution
+        logger.info(f"Calculating Revenue Attribution for job {job_id}")
+        attribution_engine = AttributionEngine(GA4Connector(), CRMConnector())
+        attribution_results = attribution_engine.analyze_attribution(
+            my_brand.name,
+            processed_results
+        )
+        
+        attr_report = models.AttributionReport(
+            scan_job_id=job_id,
+            organization_id=org_id,
+            total_revenue=attribution_results["summary"]["total_attributed_revenue"],
+            pipeline_generated=attribution_results["summary"]["total_pipeline_generated"],
+            attribution_score=attribution_results["summary"]["attribution_score"],
+            details=attribution_results
+        )
+        db.add(attr_report)
         db.commit()
         
         logger.info(f"Pipeline Complete. Snapshots and {len(insights_data.get('top_insights', []))} insights saved. SoM: {som_snapshot_data.your_som}%")
@@ -394,6 +428,7 @@ def get_config(db: Session = Depends(get_db)):
     return {
         "org_id": org.id, # Maintain compatibility with frontend
         "organization_id": org.id,
+        "settings": org.settings or {},
         "brands": [ # Maintain compatibility
             {"name": b.name, "is_competitor": b.is_competitor} 
             for b in db.query(models.Brand).filter_by(organization_id=org.id).all()
@@ -589,12 +624,42 @@ def start_scan(request: ScanRequest, background_tasks: BackgroundTasks, db: Sess
         # Convert ORM prompts to DTOs to detach them from the session
         prompts_dto = [PromptDTO(p.id, p.query_text, p.category) for p in orm_prompts]
     
-    # Apply limit if requested
-    if request.limit and request.limit > 0:
-        prompts_dto = prompts_dto[:request.limit]
+    # Apply limit if requested OR if set in settings
+    org = db.query(models.Organization).filter_by(id=request.organization_id).first()
+    settings_limit = None
+    if org and org.settings:
+        settings_limit = org.settings.get("promptsPerModel") or org.settings.get("limit")
     
-    # 3. Queue Background Task
-    background_tasks.add_task(run_scan_worker, job.id, prompts_dto, request.models)
+    # Priority: Request Limit > Settings Limit
+    final_limit = request.limit
+    if not final_limit and settings_limit:
+        try:
+            final_limit = int(settings_limit)
+        except:
+            pass
+
+    if final_limit and final_limit > 0:
+        prompts_dto = prompts_dto[:final_limit]
+    
+    # 3. Launch scan in separate process (fixes Python 3.14 + Playwright event loop issue)
+    import subprocess
+    import json
+    import tempfile
+    
+    # Write prompts to temp file to avoid command-line quote issues
+    prompts_data = [{"id": p.id, "query_text": p.query_text, "category": p.category} for p in prompts_dto]
+    temp_file = tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False)
+    json.dump(prompts_data, temp_file)
+    temp_file.close()
+    
+    models_str = ",".join(request.models)
+    
+    # Start subprocess
+    subprocess.Popen(
+        ["python", "scripts/run_scan.py", job.id, temp_file.name, models_str],
+        cwd=str(Path(__file__).resolve().parent.parent.parent),
+        creationflags=subprocess.CREATE_NEW_CONSOLE  # Opens in new window on Windows
+    )
     
     return {
         "job_id": job.id,

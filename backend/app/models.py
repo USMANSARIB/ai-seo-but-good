@@ -12,6 +12,7 @@ class Organization(Base):
     id = Column(String, primary_key=True, default=generate_uuid)
     name = Column(String, nullable=False)
     plan_tier = Column(String, default="starter")
+    settings = Column(JSON, default={})
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 class Brand(Base):
@@ -162,3 +163,26 @@ class OverlayAnalysis(Base):
     
     # Relationship
     scan_result = relationship("ScanResult")
+
+class AttributionReport(Base):
+    """
+    Stores the output of the Revenue Attribution Engine.
+    Correlates SoM with Traffic and Revenue.
+    """
+    __tablename__ = "attribution_reports"
+    id = Column(String, primary_key=True, default=generate_uuid)
+    scan_job_id = Column(String, ForeignKey("scan_jobs.id"))
+    organization_id = Column(String, ForeignKey("organizations.id"))
+    
+    # High-level Metrics
+    total_revenue = Column(Float)
+    pipeline_generated = Column(Float)
+    attribution_score = Column(Float)
+    
+    # Detailed Breakdown (JSON)
+    # Includes: hidden_journey, referrals, leads, halo_effect
+    details = Column(JSON, nullable=False)
+    
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    
+    scan_job = relationship("ScanJob")

@@ -1,0 +1,7 @@
+[2026-01-16 20:04:19.343003] Job 3d7a23d9-8b82-490d-9b95-7fbf089cd4f6 failed: 'NoneType' object has no attribute 'organization_id'
+Traceback (most recent call last):
+  File "D:\seobodyguard\scripts\run_scan.py", line 99, in run_scan
+    org_id = job.organization_id
+             ^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'organization_id'
+

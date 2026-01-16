@@ -48,15 +48,30 @@ class PromptGenerator:
     """
     
     # Default templates (fallback)
+    # Updated framework: "Shopper Intent" & Natural Language
     DEFAULT_TEMPLATES = [
-        PromptTemplate("best_x", "Best {product_category}. Please include citations or official URLs for your recommendations.", "general", "global", 1.0),
-        PromptTemplate("best_x", "Best {product_category} for small teams. Please include citations or official URLs for your recommendations.", "general", "global", 1.0),
-        PromptTemplate("best_x", "Best {product_category} for startups. Please include citations or official URLs for your recommendations.", "general", "global", 0.9),
-        PromptTemplate("alternatives", "{brand_name} alternatives. Please include citations or official URLs for each.", "general", "global", 1.0),
-        PromptTemplate("alternatives", "Alternatives to {brand_name}. Please include citations or official URLs for each.", "general", "global", 1.0),
-        PromptTemplate("alternatives", "Best {brand_name} alternatives for small business. Please include citations or official URLs for each.", "general", "global", 0.8),
-        PromptTemplate("for_teams", "{product_category} for remote teams. Please include citations or official URLs.", "general", "global", 0.7),
-        PromptTemplate("comparison", "{brand_name} vs {competitor_name}. Please include citations or official URLs for facts mentioned.", "general", "global", 0.9),
+        # 1. Direct Purchase/Pricing (High Intent)
+        PromptTemplate("pricing", "{brand_name} pricing", "general", "global", 1.0),
+        PromptTemplate("pricing", "how much does {brand_name} cost?", "general", "global", 0.95),
+        PromptTemplate("pricing", "is {brand_name} free?", "general", "global", 0.9),
+        PromptTemplate("pricing", "{brand_name} promo code", "general", "global", 0.8),
+        
+        # 2. Validation & Social Proof (Trust)
+        PromptTemplate("review", "honest review of {brand_name}", "general", "global", 1.0),
+        PromptTemplate("review", "is {brand_name} the best {product_category}?", "general", "global", 0.95),
+        PromptTemplate("review", "{brand_name} pros and cons", "general", "global", 0.9),
+        PromptTemplate("review", "{brand_name} complaints", "general", "global", 0.85),
+        PromptTemplate("safety", "is {brand_name} legit?", "general", "global", 0.9),
+
+        # 3. Comparative ("The Battle")
+        PromptTemplate("comparison", "{brand_name} vs {competitor_name}", "general", "global", 1.0),
+        PromptTemplate("comparison", "{brand_name} or {competitor_name} which is better?", "general", "global", 0.95),
+        PromptTemplate("comparison", "{brand_name} vs {competitor_name} reddit", "general", "global", 0.9),
+        PromptTemplate("comparison", "why choose {brand_name} over {competitor_name}?", "general", "global", 0.85),
+
+        # 4. Discovery & Alternatives (Brand Anchored)
+        PromptTemplate("alternatives", "better alternative to {brand_name}", "general", "global", 0.9),
+        PromptTemplate("alternatives", "cheaper competitor to {brand_name}", "general", "global", 0.85),
     ]
     
     def __init__(self, db: Optional[Session] = None, templates: Optional[List[PromptTemplate]] = None):

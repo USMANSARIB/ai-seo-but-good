@@ -34,13 +34,14 @@ class SessionConfig:
     
 
 # Model configurations
+# Model configurations
 MODEL_CONFIGS = {
     "chatgpt": SessionConfig(
         name="chatgpt",
         url="https://chatgpt.com",
         # Check for profile OR the input box (which means ready to chat)
-        login_check_selector='[data-testid="profile-button"], #prompt-textarea',
-        input_selector='#prompt-textarea',
+        login_check_selector='[data-testid="profile-button"], #prompt-textarea, textarea[data-id], textarea[placeholder*="Message"], div[contenteditable="true"]',
+        input_selector='#prompt-textarea, div[contenteditable="true"]',
         submit_selector='button[data-testid="send-button"]',
         response_selector='[data-message-author-role="assistant"]'
     ),
@@ -57,8 +58,8 @@ MODEL_CONFIGS = {
         name="perplexity",
         url="https://www.perplexity.ai",
         # User menu, avatar, OR any textarea (usually indicates chat is ready)
-        login_check_selector='[data-testid="user-menu"], .user-avatar, textarea, [contenteditable="true"]',
-        input_selector='textarea[placeholder*="Ask"], textarea',
+        login_check_selector='[data-testid="user-menu"], .user-avatar, textarea, [contenteditable="true"], .search-input',
+        input_selector='textarea[placeholder*="Ask"], textarea, div[contenteditable="true"], [data-testid="search-input"]',
         submit_selector='button[aria-label*="Submit"], button[type="submit"], .fa-arrow-up',
         # Perplexity response container
         response_selector='.prose, .answer-content, [data-testid="answer-content"]'

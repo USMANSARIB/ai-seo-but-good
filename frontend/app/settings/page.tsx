@@ -24,7 +24,8 @@ export default function SettingsPage() {
             gemini: true,
             perplexity: true,
             claude: false
-        }
+        },
+        promptsPerModel: 10
     });
 
     const [loading, setLoading] = useState(true);
@@ -39,11 +40,16 @@ export default function SettingsPage() {
                     const myBrand = data.brands.find((b: any) => !b.is_competitor);
                     const comps = data.brands.filter((b: any) => b.is_competitor).map((b: any) => b.name);
 
+                    if (data.settings) {
+                        setScanConfig((prev: any) => ({ ...prev, ...data.settings }));
+                    } else {
+                        // Backwards compatibility or default
+                    }
                     setFormData({
                         brandName: myBrand?.name || "",
                         website: myBrand?.domain || "",
                         industry: myBrand?.industry || "saas",
-                        competitors: [...comps, "", "", ""].slice(0, 3)
+                        competitors: comps.length > 0 ? comps : ["", "", ""]
                     });
                 }
                 setLoading(false);
@@ -84,7 +90,8 @@ export default function SettingsPage() {
                     brandName: formData.brandName,
                     website: formData.website,
                     industry: formData.industry,
-                    competitors: formData.competitors.filter(c => c.trim() !== "")
+                    competitors: formData.competitors.filter(c => c.trim() !== ""),
+                    scanConfig: scanConfig
                 })
             });
 
@@ -215,6 +222,22 @@ export default function SettingsPage() {
                                                 <option value="daily">Daily</option>
                                             </select>
                                         </div>
+                                    </div>
+
+                                    <div className="mt-6">
+                                        <label className="block text-xs font-mono text-text-secondary mb-2 uppercase">Prompts Per Model (Test Limit)</label>
+                                        <div className="flex items-center gap-4">
+                                            <input
+                                                type="range"
+                                                min="1"
+                                                max="50"
+                                                value={scanConfig.promptsPerModel || 10}
+                                                onChange={(e) => setScanConfig((prev: any) => ({ ...prev, promptsPerModel: parseInt(e.target.value) }))}
+                                                className="flex-1 h-2 bg-surface border border-border rounded-lg appearance-none cursor-pointer accent-pink-500"
+                                            />
+                                            <span className="w-12 text-center border border-border py-2 bg-background font-mono text-sm">{scanConfig.promptsPerModel || 10}</span>
+                                        </div>
+                                        <p className="text-xs text-text-secondary mt-2">Limits the number of prompts run per session to manage API costs.</p>
                                     </div>
                                 </div>
                             </div>

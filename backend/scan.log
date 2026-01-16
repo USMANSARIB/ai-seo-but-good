@@ -294,3 +294,87 @@ NotImplementedError
 
 [2026-01-05 04:10:20.136413] Starting scan job 21d27447-bbf3-45c4-af64-25f91eae2309 with 9 prompts...
 [2026-01-05 04:22:24.494570] Scan job 21d27447-bbf3-45c4-af64-25f91eae2309 completed successfully. SoM calculated.
+
+[2026-01-07 23:36:02.274177] Starting scan job 1b724f44-a81e-4749-9883-e0bc5f287355 with 9 prompts...
+[2026-01-07 23:36:02.342295] Scan Worker Failed for job 1b724f44-a81e-4749-9883-e0bc5f287355: 
+Traceback:
+Traceback (most recent call last):
+  File "D:\seobodyguard\backend\app\main.py", line 215, in run_scan_worker
+    await orchestrator.initialize(headless=False)  # Must use visible browser to avoid AI detection
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\seobodyguard\backend\app\automation\scan_orchestrator.py", line 85, in initialize
+    await self.session_manager.initialize(headless=headless)
+  File "D:\seobodyguard\backend\app\automation\session_manager.py", line 147, in initialize
+    playwright = await async_playwright().start()
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\UsmanSarib\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\async_api\_context_manager.py", line 51, in start
+    return await self.__aenter__()
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\UsmanSarib\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\async_api\_context_manager.py", line 46, in __aenter__
+    playwright = AsyncPlaywright(next(iter(done)).result())
+                                 ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\UsmanSarib\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\_impl\_transport.py", line 120, in connect
+    self._proc = await asyncio.create_subprocess_exec(
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<9 lines>...
+    )
+    ^
+  File "C:\Users\UsmanSarib\AppData\Local\Programs\Python\Python314\Lib\asyncio\subprocess.py", line 224, in create_subprocess_exec
+    transport, protocol = await loop.subprocess_exec(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+        stderr=stderr, **kwds)
+        ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\UsmanSarib\AppData\Local\Programs\Python\Python314\Lib\asyncio\base_events.py", line 1798, in subprocess_exec
+    transport = await self._make_subprocess_transport(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        protocol, popen_args, False, stdin, stdout, stderr,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        bufsize, **kwargs)
+        ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\UsmanSarib\AppData\Local\Programs\Python\Python314\Lib\asyncio\base_events.py", line 533, in _make_subprocess_transport
+    raise NotImplementedError
+NotImplementedError
+
+
+[2026-01-07 23:38:34.190172] Starting scan job 48b733d1-018d-4869-b671-18d0d8a37da9 with 9 prompts...
+[2026-01-07 23:38:34.198891] Scan Worker Failed for job 48b733d1-018d-4869-b671-18d0d8a37da9: 
+Traceback:
+Traceback (most recent call last):
+  File "D:\seobodyguard\backend\app\main.py", line 215, in run_scan_worker
+    await orchestrator.initialize(headless=False)  # Must use visible browser to avoid AI detection
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\seobodyguard\backend\app\automation\scan_orchestrator.py", line 85, in initialize
+    await self.session_manager.initialize(headless=headless)
+  File "D:\seobodyguard\backend\app\automation\session_manager.py", line 147, in initialize
+    playwright = await async_playwright().start()
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\UsmanSarib\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\async_api\_context_manager.py", line 51, in start
+    return await self.__aenter__()
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\UsmanSarib\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\async_api\_context_manager.py", line 46, in __aenter__
+    playwright = AsyncPlaywright(next(iter(done)).result())
+                                 ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\UsmanSarib\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\_impl\_transport.py", line 120, in connect
+    self._proc = await asyncio.create_subprocess_exec(
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<9 lines>...
+    )
+    ^
+  File "C:\Users\UsmanSarib\AppData\Local\Programs\Python\Python314\Lib\asyncio\subprocess.py", line 224, in create_subprocess_exec
+    transport, protocol = await loop.subprocess_exec(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+        stderr=stderr, **kwds)
+        ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\UsmanSarib\AppData\Local\Programs\Python\Python314\Lib\asyncio\base_events.py", line 1798, in subprocess_exec
+    transport = await self._make_subprocess_transport(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        protocol, popen_args, False, stdin, stdout, stderr,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        bufsize, **kwargs)
+        ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\UsmanSarib\AppData\Local\Programs\Python\Python314\Lib\asyncio\base_events.py", line 533, in _make_subprocess_transport
+    raise NotImplementedError
+NotImplementedError
+
