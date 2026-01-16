@@ -6,6 +6,14 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import SoMChart from "@/components/dashboard/SoMChart";
 import CompetitorTable from "@/components/dashboard/CompetitorTable";
+import PersonaRadar from "@/components/dashboard/PersonaRadar";
+import FactCheckFeed from "@/components/dashboard/FactCheckFeed";
+import SemanticPerceptualMap from "@/components/dashboard/SemanticMap";
+import InvisibleOpponents from "@/components/dashboard/InvisibleOpponents";
+import ActionCenterBoard from "@/components/dashboard/ActionCenterBoard";
+import AIConversionFunnel from "@/components/dashboard/AIConversionFunnel";
+import CitabilityAudit from "@/components/dashboard/CitabilityAudit";
+import SocialTrustMonitor from "@/components/dashboard/SocialTrustMonitor";
 import { API_BASE_URL } from "@/lib/config";
 
 interface DashboardData {
@@ -24,7 +32,7 @@ interface DashboardData {
 export default function DashboardPage() {
     const [data, setData] = useState<DashboardData | null>(null);
     const [loading, setLoading] = useState(true);
-    const [activeTab, setActiveTab] = useState<"overview" | "insights" | "prompts">("overview");
+    const [activeTab, setActiveTab] = useState<"overview" | "insights" | "prompts" | "actions" | "content">("overview");
 
     useEffect(() => {
         fetch(`${API_BASE_URL}/dashboard/stats`)
@@ -158,6 +166,24 @@ export default function DashboardPage() {
                         >
                             Prompt Coverage
                         </button>
+                        <button
+                            onClick={() => setActiveTab("actions")}
+                            className={`px-6 py-3 text-sm font-bold transition-colors ${activeTab === "actions"
+                                ? "text-text-primary border-b-2 border-text-primary"
+                                : "text-text-secondary hover:text-text-primary"
+                                }`}
+                        >
+                            Action Center
+                        </button>
+                        <button
+                            onClick={() => setActiveTab("content")}
+                            className={`px-6 py-3 text-sm font-bold transition-colors ${activeTab === "content"
+                                ? "text-text-primary border-b-2 border-text-primary"
+                                : "text-text-secondary hover:text-text-primary"
+                                }`}
+                        >
+                            Content & Trust
+                        </button>
                     </div>
 
                     {/* Overview Tab */}
@@ -202,6 +228,11 @@ export default function DashboardPage() {
                                 </div>
                             </div>
 
+                            {/* Attribution Funnel (Sankey) */}
+                            <div className="mb-8">
+                                <AIConversionFunnel />
+                            </div>
+
                             {/* Charts Row */}
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
                                 <div className="border border-border bg-surface p-6">
@@ -214,6 +245,20 @@ export default function DashboardPage() {
                                     <CompetitorTable data={data?.competitor_ranking ?? []} />
                                 </div>
                             </div>
+
+
+
+                            {/* Perception & Persona Analysis */}
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                                <PersonaRadar data={[]} />
+                                <SemanticPerceptualMap data={[]} />
+                            </div>
+
+                            {/* Market Discovery: Invisible Opponents */}
+                            <div className="mb-8">
+                                <InvisibleOpponents data={[]} />
+                            </div>
+
                         </>
                     )}
 
@@ -260,6 +305,14 @@ export default function DashboardPage() {
                                         </div>
                                     )}
                                 </div>
+                            </div>
+
+                            {/* RAG Fact-Check Feed */}
+                            <div className="mt-8">
+                                <FactCheckFeed
+                                    items={[]}
+                                    onPatch={(id) => console.log("Patching", id)}
+                                />
                             </div>
                         </div>
                     )}
@@ -326,6 +379,21 @@ export default function DashboardPage() {
                                     View all 156 prompts →
                                 </Link>
                             </div>
+                        </div>
+                    )}
+
+                    {/* Actions Tab */}
+                    {activeTab === "actions" && (
+                        <div className="mb-8">
+                            <ActionCenterBoard actions={[]} />
+                        </div>
+                    )}
+
+                    {/* Content Tab */}
+                    {activeTab === "content" && (
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                            <CitabilityAudit assets={[]} />
+                            <SocialTrustMonitor threads={[]} sentimentHistory={[]} />
                         </div>
                     )}
                 </div>

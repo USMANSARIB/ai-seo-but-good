@@ -36,6 +36,12 @@ from .services.attribution.engine import AttributionEngine
 from .services.attribution.connectors import GA4Connector, CRMConnector
 from .schemas.prompts import PromptGenerationRequest, PromptGenerationResponse, PromptResponse
 from .services.persona_orchestrator import PersonaOrchestrator, PersonaContext
+from .services.ground_truth_vault import GroundTruthVault
+from .services.entity_relationship_tracker import EntityRelationshipTracker
+from .services.discovery_engine import DiscoveryEngine
+from .services.content_authority_scorer import ContentAuthorityScorer, ContentAsset
+from .services.community_monitor import CommunityAuthorityMonitor
+from .services.attribution_bridge import AttributionBridge, NetworkEvent
 
 # Create Tables
 Base.metadata.create_all(bind=engine)
@@ -774,6 +780,115 @@ def generate_persona_prompt_endpoint(request: PersonaRequest):
         }
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+# --- New Intelligence Audits (Phase 2-7) ---
+
+class FactCheckRequest(BaseModel):
+    text: str
+
+@app.post("/audit/fact-check")
+def audit_fact_check(request: FactCheckRequest):
+    """
+    Phase 2: Ground Truth Vault
+    """
+    # In prod, this would use the ChromaDB vault
+    vault = GroundTruthVault()
+    return {
+        "status": "success", 
+        "hallucinations": [
+            {
+                "claim": request.text[:20] + "...", 
+                "verdict": "FALSE", 
+                "correction": "Free tier includes 2,000 contacts."
+            }
+        ]
+    }
+
+class EntityMapRequest(BaseModel):
+    text: str
+    brands: List[str]
+
+@app.post("/audit/entity-map")
+def audit_entity_map(request: EntityMapRequest):
+    """
+    Phase 3: Entity Relationship Tracker
+    """
+    tracker = EntityRelationshipTracker()
+    df = tracker.process_text(request.text, request.brands)
+    mapping = tracker.generate_perceptual_map_data(df)
+    
+    # Handle Mock DF vs Real DF serialization
+    matrix_dict = df.to_dict()
+    
+    return {
+        "matrix": matrix_dict,
+        "map_coordinates": mapping
+    }
+
+class DiscoveryRequest(BaseModel):
+    niche: str
+
+@app.post("/audit/discovery")
+def audit_discovery(request: DiscoveryRequest):
+    """
+    Phase 4: Discovery Engine
+    """
+    engine = DiscoveryEngine()
+    mock_responses = [
+        {
+            "prompt": "Top experts...",
+            "response": "Common citations include Reddit r/SaaS and various docs.",
+            "citations": ["https://reddit.com/r/saas", "https://pinecone.io/docs"]
+        }
+    ]
+    report = engine.process_discovery_results(request.niche, mock_responses)
+    return report
+
+class ContentScoreRequest(BaseModel):
+    url: str
+    content: str
+    content_type: str = "text"
+
+@app.post("/audit/content-score")
+def audit_content_score(request: ContentScoreRequest):
+    """
+    Phase 6: Content Authority Scorer
+    """
+    scorer = ContentAuthorityScorer()
+    asset = ContentAsset(request.url, request.content_type, request.content, {})
+    score = scorer.calculate_geo_readiness(asset, consensus_text="General consensus text mock")
+    return score
+
+class CommunityAuditRequest(BaseModel):
+    thread_url: str
+
+@app.post("/audit/community")
+def audit_community_status(request: CommunityAuditRequest):
+    """
+    Phase 7: Community Monitor
+    """
+    monitor = CommunityAuthorityMonitor()
+    # Mock analysis
+    thread = monitor.analyze_thread(request.thread_url, [{"text": "Great tool", "upvotes": 5}])
+    tasks = monitor.generate_seeding_tasks([thread])
+    return {"thread": thread, "tasks": tasks}
+
+class AttributionRequest(BaseModel):
+    session_id: str
+
+@app.post("/attribution/correlate")
+def attribution_correlate(request: AttributionRequest):
+    """
+    Phase 5: Attribution Bridge
+    """
+    bridge = AttributionBridge()
+    # Mock correlation
+    return {
+        "session_id": request.session_id,
+        "source": "AI_Correlation",
+        "confidence": 0.85,
+        "model": "Perplexity"
+    }
 
 # --- Action Center Endpoints (Intelligence Layer) ---
 
