@@ -1,146 +1,144 @@
-# ModelScope AI - Current Feature Set & Logic Documentation
-*Last Updated: January 16, 2026*
+# ModelScope AI v6 - Generative Engine Optimization (GEO) Operating System
+*Last Updated: January 17, 2026*
 
-This document provides a technical snapshot of the currently implemented features and the specific logic driving them.
-
-## 1. Prompt Intelligence Engine
-**Goal:** Simulate high-intent buyer behavior to trigger commercial AI responses.
-**Implementation:** `PromptGenerator` (backend/app/services/prompt_generator.py)
-
-### Current Strategy: "Shopper Intent"
-We have moved away from broad/academic prompts to natural language queries that mimic real buyers.
-
-**Categories & Templates:**
-1.  **Direct Purchase (High Intent)**
-    *   `"{brand} pricing"`
-    *   `"how much does {brand} cost?"`
-    *   `"{brand} promo code"`
-2.  **Validation & Trust**
-    *   `"honest review of {brand}"`
-    *   `"is {brand} legit?"`
-    *   `"is {brand} the best {category}?"`
-3.  **Comparative (The Battle)**
-    *   `"{brand} vs {competitor}"`
-    *   `"why choose {brand} over {competitor}?"`
-    *   `"{brand} vs {competitor} reddit"` (Triggers forum-based answers)
-
-**Logic:**
-*   Generates ~20-50 prompts per brand.
-*   Prioritizes "Brand-Centric" (Your Brand as subject) and "Direct Comparison" queries.
-*   **Optimization**: Removed generic "Best Software" queries to reduce noise and increase relevance.
+This document provides a technical overview of the **ModelScope AI v6 Platform**, a complete "Operating System" for Generative Engine Optimization. It details the 7 Core Intelligence Engines, their logic, and how they interact to control broad-model AI perception.
 
 ---
 
-## 2. Observational Scanning Layer
-**Goal:** Capture how AI models perceive brands in real-time.
-**Implementation:** `ScanOrchestrator` & Playwright
+## 🏗️ Core Architecture: The "Intelligence Loop"
 
-*   **Models Supported:** ChatGPT (OpenAI), Gemini (Google), Perplexity (Search-based).
-*   **Method:**
-    *   Uses **Playwright** (Headless False during debugging to avoid bot detection).
-    *   Injects prompts into the web interface.
-    *   Captures full textual response and citations.
-    *   **Browser Locking**: Ensures only one scan runs at a time to prevent collisions.
+ModelScope is widely different from traditional SEO tools. Instead of tracking static keyword rankings, it manages dynamic "Narrative Profiles" across probabilistic AI models.
 
----
-
-## 3. Extraction Engine
-**Goal:** Transform unstructured text into structured data (Mentions, Ranks, Sentiment).
-**Implementation:** `ExtractionEngine` (backend/app/services/extraction_engine.py)
-
-### Logic: Rule-Based (Deterministic)
-We use RegEx patterns instead of LLMs for speed and consistency.
-
-**Strength Classification:**
-*   **HIGH Strength**: First recommendation, "top pick", "highly recommend", "clear winner".
-*   **MEDIUM Strength**: Appears in a list (Top 3), "also consider", "other options".
-*   **LOW Strength**: Passing mention, appears late in the list.
-
-**Ranking Logic:**
-*   **Rank 1**: First brand mentioned in the text.
-*   **Rank 2+**: Subsequent mentions.
-
-**Citation Extraction:**
-*   Parses standard URL patterns (`https://...`).
-*   Parses bracketed citations (`[1]`, `[Source]`).
-*   **Attribution**: Assigns citations to a brand if the URL is near the brand name (within 200 chars).
+**The Workflow:**
+1.  **Simulate**: Use Persona Agents to generate 200+ buyer-intent probabilities.
+2.  **Audit**: Check AI responses against Ground Truth (RAG) to detect hallucinations.
+3.  **Analyze**: Map semantic relationships and identify "Invisible Competitors".
+4.  **Optimize**: Improve content "citability" (Information Gain) and Community Trust.
+5.  **Correlate**: Link AI visibility events to revenue (Attribution).
 
 ---
 
-## 4. Share of Model (SoM) Analytics
-**Goal:** Quantify visibility share against competitors.
-**Implementation:** `SoMCalculator` (backend/app/services/som_calculator.py)
-
-### The Formula
-SoM is not just "mentions". It's a weighted visibility score.
-
-```python
-Weighted Score = (High_Strength * 1.0) + (Medium_Strength * 0.6) + (Low_Strength * 0.3)
-SoM % = (Weighted_Score / Total_Prompts) * 100
-```
-
-*   **Snapshotting**: Every scan creates a `SoMSnapshot` used for tracking trends over time.
-*   **Comparative**: Calculates SoM for Your Brand vs. defined Competitors.
-
----
-
-## 5. Competitive Reasoning Engine
-**Goal:** Explain *WHY* a competitor is winning.
-**Implementation:** `CompetitiveReasoningEngine` (backend/app/services/competitive_reasoning.py)
-
-### Insight Types Generated:
-1.  **Citation Advantage**:
-    *   *Logic*: "Competitor has X more AI-cited sources than you."
-    *   *Analysis*: Checks if competitor URLs are cited more frequently (e.g., Pricing pages, Docs).
-2.  **Feature Gaps**:
-    *   *Logic*: "Competitor is associated with 'security' 5x more than you."
-    *   *Analysis*: Scans context for keywords (`pricing`, `integration`, `security`) and compares frequency.
-3.  **Narrative Gaps**:
-    *   *Logic*: "You are mentioned but never recommended."
-    *   *Analysis*: Checks `recommendation_count` vs `mention_count`.
-
----
-
-## 6. Action Center & Knowledge Patching
-**Goal:** Provide specific tasks to fix visibility issues.
-**Implementation:** `ActionCenter` (backend/app/services/action_center.py)
+## 1. Persona Intelligence Engine (The Simulator)
+**Goal:** Move beyond "generic prompts" to simulate specific buyer psychologies.
+**Implementation:** `PersonaOrchestrator` (`backend/app/services/persona_orchestrator.py`)
 
 ### Logic:
-*   **Prioritization**: Sorts tasks by `Impact Score` (1-100).
-    *   *Narrative Gaps* = 90-100 (Critical)
-    *   *Citation Gaps* = 70-80 (High)
-*   **Technical Asset Generation**:
-    *   Automatically generates an `llms.txt` file (Markdown guide for AI crawlers).
-    *   Populates it with core narrative, features, and links extracted from successful mentions.
+*   **Persona Archetypes**:
+    *   **The Skeptic**: Demands proof, ROI calculations, and negative reviews.
+    *   **The Power User**: Asks about API limits, integrations, and "hidden features".
+    *   **The Bargain Hunter**: Obsessed with "alternatives" and "free tiers".
+*   **Prompt Expansion**:
+    *   Takes a base query (e.g., "Best CRM") and rewrites it through the lens of a persona.
+    *   *Example*: "I need a CRM under $50/mo that integrates with Zapier. Be critical."
 
-### Knowledge Patching (Hallucination Detection)
-**Implementation:** `KnowledgePatcher`
-*   **Pricing Defense**: Scans response for regex `$\d+`. If found -> checks against ground truth. If mismatch -> Flags as "Pricing Hallucination".
-*   **Feature Defense**: Scans for negation phrases ("does not have X"). If X is in our feature list -> Flags as "Feature Negation".
+**Visual Output**: `PersonaRadar` (Spider Chart showing visibility per archetype).
 
 ---
 
-## 7. Revenue Attribution (Phase 6 Specs)
-**Goal:** Link AI visibility to actual business value.
-**Implementation:** `AttributionEngine` (backend/app/services/attribution/engine.py)
+## 2. Ground Truth Vault (The Hallucination Defender)
+**Goal:** Serve as the "Single Source of Truth" to verify every claim AI makes about your brand.
+**Implementation:** `GroundTruthVault` (`backend/app/services/ground_truth_vault.py`)
 
-### 4-Point Attribution Model:
-1.  **Direct Traffic Spikes ("Hidden Journey")**:
-    *   Matches Scan Time (timestamp) with GA4 direct traffic spikes within a **1-hour window**.
-2.  **Referral Traffic**:
-    *   Standard UTM tracking from links cited by AI (e.g., `utm_source=chatgpt`).
-3.  **CRM Lead Source**:
-    *   Filters leads where "Source" includes "AI", "ChatGPT", etc.
-4.  **"Halo Effect"**:
-    *   Correlates rising SoM% trends with branded search volume trends.
+### Logic:
+*   **RAG Architecture (Retrieval Augmented Generation)**:
+    *   Ingests your official docs/pricing pages into a Vector Database (ChromaDB).
+    *   Uses `SentenceTransformers` to create embeddings.
+*   **Verification Loop**:
+    1.  **Extract**: Pulls claims from ChatGPT response (e.g., "Pricing is $200").
+    2.  **Retrieve**: Finds the matching "Ground Truth" chunk.
+    3.  **Cross-Encode**: Scores the semantic agreement (Entailment vs Contradiction).
+    4.  **Patch**: If score < 0.3, flags as "Hallucination" and generates a Markdown patch.
+
+**Visual Output**: `FactCheckFeed` (Live stream of Verified vs. Hallucinated claims).
+
+---
+
+## 3. Entity Relationship Tracker (The Mapper)
+**Goal:** Quantify *how* you are perceived (e.g., "Cheap" vs "Secure" vs "Enterprise").
+**Implementation:** `EntityRelationshipTracker` (`backend/app/services/entity_relationship_tracker.py`)
+
+### Logic:
+*   **Co-Occurrence Matrices**:
+    *   Scans text for the proximity of Brand Name + Attribute Keywords (e.g., "HubSpot" near "easy").
+    *   Window size: 15 tokens.
+*   **Semantic Gap Analysis**:
+    *   Compares your matrix vs. Competitor's matrix.
+    *   *Insight*: "Competitor owns 'Security', but 'Innovation' is a vacuum. Attack here."
+
+**Visual Output**: `SemanticPerceptualMap` (2D Bubble Chart: Ease vs Complexity, Cost vs Value).
+
+---
+
+## 4. Discovery Engine (The Scout)
+**Goal:** Identify "Invisible Competitors"—non-brand entities that steal your traffic.
+**Implementation:** `DiscoveryEngine` (`backend/app/services/discovery_engine.py`)
+
+### Logic:
+*   **Citation Parsing**:
+    *   Extracts every URL cited by the AI.
+*   **Entity Classification**:
+    *   Classifies URLs into: `DIRECT_COMPETITOR` (Salesforce), `PUBLISHER` (Forbes), `FORUM` (Reddit), `DOCS` (GitBook).
+*   **The "Invisible" Insight**:
+    *   Flags whenever a Reddit Thread or a PDF ranks higher than your Homepage.
+
+**Visual Output**: `InvisibleOpponents` (Leaderboard of Citations).
+
+---
+
+## 5. Revenue Attribution Bridge (The ROI Calculator)
+**Goal:** Solve the "Zero-Referral" problem (AI users rarely click links).
+**Implementation:** `AttributionBridge` (`backend/app/services/attribution_bridge.py`) + `backend/sql/attribution_correlation.sql`
+
+### Logic:
+*   **Signal Correlation (The "Dark Funnel" Solution)**:
+    *   Matches a **Positive AI Scan Event** (Timestamp T) + **Geo-Region**.
+    *   With a **Direct Traffic Session** (Timestamp T + 5 min) + **Same Region**.
+    *   Assigns a "Discovery Score" (0.0 to 1.0) based on time delta.
+*   **Zero-Party Data Injection**:
+    *   `useAISourceDetector.ts`: React hook that detects empty referrers and reorders the "How did you hear about us?" dropdown to prioritize "ChatGPT/Perplexity".
+
+**Visual Output**: `AIConversionFunnel` (Sankey Diagram: Discovery -> Search -> Lead).
+
+---
+
+## 6. Content Authority Scorer (The Optimizer)
+**Goal:** Ensure your content is "Machine-Readable" and provides "Information Gain".
+**Implementation:** `ContentAuthorityScorer` (`backend/app/services/content_authority_scorer.py`)
+
+### Logic:
+*   **Information Gain**:
+    *   Compares your content against the top 10 search results. If you repeat consensus = Low Score. If you add unique data/stats = High Score.
+*   **Multimodal Audit**:
+    *   **Video**: Checks if transcripts contain "Answer Snippets" (15-sec factual segments).
+    *   **Images**: Checks for HTML Table equivalents for data trapped in PNGs.
+
+**Visual Output**: `CitabilityAudit` (Scorecard 0-100).
+
+---
+
+## 7. Community Trust Monitor (The Jury)
+**Goal:** Prevent negative Reddit logic from poisoning AI training data.
+**Implementation:** `CommunityAuthorityMonitor` (`backend/app/services/community_monitor.py`)
+
+### Logic:
+*   **Sentiment Entity Mapping**:
+    *   extracts `r/SaaS` or `StackOverflow` threads citing your brand.
+    *   Classifies sentiment: "Price Complaint", "Security FUD", "Feature Praise".
+*   **Seeding & Correction**:
+    *   Identifies "Dead Threads" (old, high-ranking, outdated info).
+    *   Generates "Seeding Tasks" for your team to reply/update.
+
+**Visual Output**: `SocialTrustMonitor` (Pulse Chart & Red Alerts).
 
 ---
 
 ## Summary of Data Flow
-1.  **User Config**: Sets Brand + Competitors.
-2.  **Prompt Engine**: Generates "Shopper Intent" questions.
-3.  **Scan Orchestrator**: Executes questions on AI models via Playwright.
-4.  **Extraction Engine**: Parses raw HTML/Text into structured Mentions.
-5.  **SoM Calculator**: Computes weighted visibility scores.
-6.  **Reasoning Engine**: Derives "Why" insights from the data.
-7.  **Action Center**: Outputs "Fix-It" tasks + `llms.txt`.
+1.  **User Config**: Define Brand, Competitors, Personas.
+2.  **Simulate**: `PersonaOrchestrator` runs scenarios.
+3.  **Capture**: `ScanOrchestrator` gets responses.
+4.  **Verify**: `GroundTruthVault` checks facts.
+5.  **Analyze**: `EntityTracker` & `DiscoveryEngine` process semantics.
+6.  **Correlate**: `AttributionBridge` links to revenue.
+7.  **Optimize**: `ActionCenter` generates fixes.
+
+This V6 architecture provides a closed-loop system for managing AI presence.
