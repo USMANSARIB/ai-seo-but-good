@@ -11,30 +11,30 @@ export default function Home() {
       <section className="pt-32 pb-20 px-6">
         <div className="max-w-5xl mx-auto text-center">
           <div className="inline-block mb-6 px-4 py-1 border border-border bg-surface text-xs font-mono text-text-secondary">
-            SHARE OF MODEL ANALYTICS
+            GENERATIVE ENGINE OPTIMIZATION (GEO)
           </div>
           <h1 className="text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-text-primary mb-6">
-            The Google Search Console
+            The Operating System
             <br />
-            <span className="text-text-secondary">for AI Recommendations.</span>
+            <span className="text-text-secondary">for the AI Era.</span>
           </h1>
           <p className="text-lg text-text-secondary max-w-2xl mx-auto mb-10">
-            Measure how often GPT, Gemini, and Perplexity recommend your brand.
-            Understand why competitors win. Take back your AI visibility.
+            Don't just track rankings. Control how ChatGPT, Perplexity, and Gemini perceive your brand.
+            From Hallucination Correction to Revenue Attribution—all in one dashboard.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                            <Link
-                                href="/onboarding"
-                                className="bg-text-primary text-background px-8 py-4 text-sm font-bold hover:bg-white transition-colors"
-                            >
-                                Start Tracking →
-                            </Link>
-                            <Link
-                                href="/demo"
-                                className="border border-border text-text-primary px-8 py-4 text-sm font-bold hover:bg-surface transition-colors"
-                            >
-                                View Live Demo
-                            </Link>
+            <Link
+              href="/onboarding"
+              className="bg-text-primary text-background px-8 py-4 text-sm font-bold hover:bg-white transition-colors"
+            >
+              Start Tracking →
+            </Link>
+            <Link
+              href="/demo"
+              className="border border-border text-text-primary px-8 py-4 text-sm font-bold hover:bg-surface transition-colors"
+            >
+              View Live Demo
+            </Link>
           </div>
         </div>
       </section>
@@ -43,20 +43,20 @@ export default function Home() {
       <section className="border-y border-border bg-surface/50 py-8">
         <div className="max-w-5xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
           <div>
+            <div className="text-3xl font-bold text-text-primary">7</div>
+            <div className="text-xs text-text-secondary font-mono mt-1">INTELLIGENCE ENGINES</div>
+          </div>
+          <div>
             <div className="text-3xl font-bold text-text-primary">3</div>
-            <div className="text-xs text-text-secondary font-mono mt-1">AI MODELS TRACKED</div>
+            <div className="text-xs text-text-secondary font-mono mt-1">MAJOR MODELS</div>
           </div>
           <div>
-            <div className="text-3xl font-bold text-text-primary">200+</div>
-            <div className="text-xs text-text-secondary font-mono mt-1">PROMPTS / SCAN</div>
+            <div className="text-3xl font-bold text-text-primary">ROI</div>
+            <div className="text-xs text-text-secondary font-mono mt-1">REVENUE ATTRIBUTION</div>
           </div>
           <div>
-            <div className="text-3xl font-bold text-text-primary">Real-time</div>
-            <div className="text-xs text-text-secondary font-mono mt-1">VISIBILITY METRICS</div>
-          </div>
-          <div>
-            <div className="text-3xl font-bold text-text-primary">Why</div>
-            <div className="text-xs text-text-secondary font-mono mt-1">COMPETITOR WINS</div>
+            <div className="text-3xl font-bold text-text-primary">100%</div>
+            <div className="text-xs text-text-secondary font-mono mt-1">HALLUCINATION CHECK</div>
           </div>
         </div>
       </section>
@@ -74,81 +74,81 @@ export default function Home() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Feature 1 */}
+            {/* Feature 1: Persona */}
             <div className="border border-border bg-surface p-6 hover:bg-surface-hover transition-colors">
               <div className="w-10 h-10 border border-border flex items-center justify-center mb-4">
-                <span className="text-lg">📊</span>
+                <span className="text-lg">🎭</span>
               </div>
               <h3 className="text-lg font-bold text-text-primary mb-2">
-                Share of Model (SoM)
+                Persona Intelligence
               </h3>
               <p className="text-sm text-text-secondary">
-                Know exactly what % of AI responses recommend you vs competitors across GPT, Gemini, Perplexity.
+                Don't just prompt. Simulate. Test your brand against "The Skeptic", "The CTO", and "The Bargain Hunter" to see who AI recommends to whom.
               </p>
             </div>
 
-            {/* Feature 2 */}
+            {/* Feature 2: Ground Truth */}
             <div className="border border-border bg-surface p-6 hover:bg-surface-hover transition-colors">
               <div className="w-10 h-10 border border-border flex items-center justify-center mb-4">
-                <span className="text-lg">🔍</span>
+                <span className="text-lg">🛡️</span>
               </div>
               <h3 className="text-lg font-bold text-text-primary mb-2">
-                Competitive Reasoning
+                Ground Truth Vault
               </h3>
               <p className="text-sm text-text-secondary">
-                Understand WHY competitors win. See what AI cites for them and what narratives you're missing.
+                Stop AI hallucinations. Our RAG engine detects false pricing or features in AI responses and generates "Correction Patches" instantly.
               </p>
             </div>
 
-            {/* Feature 3 */}
+            {/* Feature 3: Attribution */}
             <div className="border border-border bg-surface p-6 hover:bg-surface-hover transition-colors">
               <div className="w-10 h-10 border border-border flex items-center justify-center mb-4">
-                <span className="text-lg">📈</span>
+                <span className="text-lg">💸</span>
               </div>
               <h3 className="text-lg font-bold text-text-primary mb-2">
-                Historical Tracking
+                Revenue Attribution
               </h3>
               <p className="text-sm text-text-secondary">
-                Track changes over time. See if your content improvements are moving the needle.
+                Solve the "Dark Funnel". Correlate AI citations with Direct Traffic spikes to measure exactly how much revenue ChatGPT is driving.
               </p>
             </div>
 
-            {/* Feature 4 */}
+            {/* Feature 4: Invisible Opponents */}
             <div className="border border-border bg-surface p-6 hover:bg-surface-hover transition-colors">
               <div className="w-10 h-10 border border-border flex items-center justify-center mb-4">
-                <span className="text-lg">🎯</span>
+                <span className="text-lg">👻</span>
               </div>
               <h3 className="text-lg font-bold text-text-primary mb-2">
-                Buyer-Intent Focus
+                Invisible Competitors
               </h3>
               <p className="text-sm text-text-secondary">
-                We test prompts that buyers actually ask: "Best X", "X alternatives", "X for teams".
+                Your rival isn't who you think. Discover the Reddit threads, docs, and niche blogs that AI cites more than your official site.
               </p>
             </div>
 
-            {/* Feature 5 */}
+            {/* Feature 5: Content Authority */}
             <div className="border border-border bg-surface p-6 hover:bg-surface-hover transition-colors">
               <div className="w-10 h-10 border border-border flex items-center justify-center mb-4">
-                <span className="text-lg">💡</span>
+                <span className="text-lg">📹</span>
               </div>
               <h3 className="text-lg font-bold text-text-primary mb-2">
-                Actionable Insights
+                Multimodal Audit
               </h3>
               <p className="text-sm text-text-secondary">
-                Get specific recommendations: "Create pricing page", "Add GitHub presence", "Address Reddit gap".
+                AI reads video and images too. Score your YouTube transcripts and infographics for "Information Gain" to ensure they get cited.
               </p>
             </div>
 
-            {/* Feature 6 */}
+            {/* Feature 6: Community Trust */}
             <div className="border border-border bg-surface p-6 hover:bg-surface-hover transition-colors">
               <div className="w-10 h-10 border border-border flex items-center justify-center mb-4">
-                <span className="text-lg">🏢</span>
+                <span className="text-lg">🤝</span>
               </div>
               <h3 className="text-lg font-bold text-text-primary mb-2">
-                Executive Reports
+                Community Consensus
               </h3>
               <p className="text-sm text-text-secondary">
-                Share-ready dashboards for leadership. No technical jargon, just visibility metrics that matter.
+                Monitor the "Jury". Track sentiment on Reddit & Quora to ensure the community consensus matches your official narrative.
               </p>
             </div>
           </div>
@@ -233,19 +233,16 @@ export default function Home() {
               </div>
               <ul className="space-y-3 mb-8 flex-grow">
                 <li className="flex items-center gap-2 text-sm text-text-secondary">
-                  <span className="text-green-500">✓</span> 100 prompts/month
+                  <span className="text-green-500">✓</span> Basic Persona Scans
                 </li>
                 <li className="flex items-center gap-2 text-sm text-text-secondary">
                   <span className="text-green-500">✓</span> 3 AI models
                 </li>
                 <li className="flex items-center gap-2 text-sm text-text-secondary">
-                  <span className="text-green-500">✓</span> 3 competitors
+                  <span className="text-green-500">✓</span> Ground Truth Vault (Lite)
                 </li>
                 <li className="flex items-center gap-2 text-sm text-text-secondary">
-                  <span className="text-green-500">✓</span> Weekly scans
-                </li>
-                <li className="flex items-center gap-2 text-sm text-text-secondary">
-                  <span className="text-green-500">✓</span> Basic insights
+                  <span className="text-green-500">✓</span> Weekly reports
                 </li>
               </ul>
               <Link
@@ -271,22 +268,19 @@ export default function Home() {
               </div>
               <ul className="space-y-3 mb-8 flex-grow">
                 <li className="flex items-center gap-2 text-sm text-text-secondary">
-                  <span className="text-green-500">✓</span> 1,000 prompts/month
+                  <span className="text-green-500">✓</span> Advanced Persona Logic
                 </li>
                 <li className="flex items-center gap-2 text-sm text-text-secondary">
-                  <span className="text-green-500">✓</span> 3 AI models
+                  <span className="text-green-500">✓</span> Full Ground Truth Vault
                 </li>
                 <li className="flex items-center gap-2 text-sm text-text-secondary">
-                  <span className="text-green-500">✓</span> 5 competitors
+                  <span className="text-green-500">✓</span> Revenue Attribution Bridge
                 </li>
                 <li className="flex items-center gap-2 text-sm text-text-secondary">
-                  <span className="text-green-500">✓</span> Daily scans
+                  <span className="text-green-500">✓</span> Community Trust Monitor
                 </li>
                 <li className="flex items-center gap-2 text-sm text-text-secondary">
-                  <span className="text-green-500">✓</span> Competitive reasoning
-                </li>
-                <li className="flex items-center gap-2 text-sm text-text-secondary">
-                  <span className="text-green-500">✓</span> Historical tracking
+                  <span className="text-green-500">✓</span> Daily Intelligence Scans
                 </li>
               </ul>
               <Link
