@@ -35,6 +35,7 @@ from .services.knowledge_patcher import KnowledgePatcher
 from .services.attribution.engine import AttributionEngine
 from .services.attribution.connectors import GA4Connector, CRMConnector
 from .schemas.prompts import PromptGenerationRequest, PromptGenerationResponse, PromptResponse
+from .services.persona_orchestrator import PersonaOrchestrator, PersonaContext
 
 # Create Tables
 Base.metadata.create_all(bind=engine)
@@ -741,6 +742,38 @@ def generate_insights(request: InsightRequest):
         request.your_brand,
         request.competitors
     )
+
+class PersonaRequest(BaseModel):
+    brand_name: str
+    product_category: str
+    features: List[str]
+    competitors: List[str]
+    persona_type: str = "THE_SKEPTIC"
+
+@app.post("/prompts/persona")
+def generate_persona_prompt_endpoint(request: PersonaRequest):
+    """
+    Experimental: Generate a persona-driven prompt using Phase 5 Logic.
+    """
+    orchestrator = PersonaOrchestrator()
+    ctx = PersonaContext(
+        brand_name=request.brand_name,
+        product_category=request.product_category,
+        features=request.features,
+        competitors=request.competitors
+    )
+    
+    try:
+        dialogue = orchestrator.generate_persona_prompt(ctx, request.persona_type)
+        return {
+            "status": "success",
+            "persona": request.persona_type,
+            "prompt": dialogue.initial_prompt,
+            "constraint": dialogue.meta_constraints,
+            "follow_up": dialogue.expected_follow_up
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 # --- Action Center Endpoints (Intelligence Layer) ---
 
