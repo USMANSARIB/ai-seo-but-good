@@ -139,7 +139,21 @@ class AttributionBridge:
         for i in range(1, n - 1):
             credit_map[touchpoints[i]] += middle_value
             
-        return credit_map
+    # --- 5. REPUTATION MONITOR (Persona Health Check) ---
+    def check_persona_health(self, persona_type: str) -> str:
+        """
+        Mock Logic: Checks if conversion rate for a specific persona is dropping.
+        Input: 'THE_SKEPTIC'
+        Output: 'HEALTHY' or 'DROPPING'
+        """
+        # In a real app, this would query the DB for:
+        # SELECT conversion_rate FROM funnel WHERE persona = '{persona_type}'
+        
+        # Simulate a drop for "The Skeptic" to force the Reputation Loop
+        if persona_type == "THE_SKEPTIC":
+            return "DROPPING"
+            
+        return "HEALTHY"
 
     # --- 4. AI PROMO CODE GENERATION ---
     

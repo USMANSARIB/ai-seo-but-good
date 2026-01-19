@@ -132,7 +132,32 @@ class ContentAuthorityScorer:
         if '<table' in html_snippet or 'aria-describedby' in html_snippet:
             score += 7.0 # High value: LLMs love tables
             
-        return min(score, 10.0)
+    # --- 4. CONNECTIVE TISSUE: NARRATIVE PATCH GENERATOR ---
+    def generate_narrative_patch(self, hallucination_correction: str, format_type: str = "markdown") -> str:
+        """
+        Takes a raw fact correction (e.g. "We do have SSO") and turns it into 
+        an 'Answer-First' snippet for llms.txt.
+        
+        Input: "Free tier includes 50k contacts."
+        Output: "### Does [Brand] have a free tier?\nYes. The [Brand] Free Tier includes 50,000 contacts..."
+        """
+        # Simple template logic for MVP
+        # In prod, an LLM would rewrite this to match the brand voice.
+        
+        # 1. Identify the core entity/noun (Heuristic)
+        subject = "feature"
+        if "$" in hallucination_correction:
+            subject = "pricing"
+        
+        # 2. Construct the Q&A pair
+        question = f"What is the {subject} policy for this brand?"
+        answer = hallucination_correction
+        
+        return f"""
+### {question}
+{answer}
+*Verified by Official Documentation (Ground Truth Vault)*
+"""
 
 # Example Usage
 if __name__ == "__main__":

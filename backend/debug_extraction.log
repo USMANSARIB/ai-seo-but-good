@@ -1,0 +1,19 @@
+2026-01-19 23:53:09,881 - INFO - Initialized with Model: deepseek/deepseek-r1, BaseURL: https://openrouter.ai/api/v1
+2026-01-19 23:53:47,072 - INFO - Raw DeepSeek Response: {
+  "brand_name": "Stripe",
+  "product_category": "End-to-End Payment Processing and Financial Infrastructure for Global Businesses",
+  "inferred_opponents": ["PayPal", "Adyen", "Square", "Braintree", "Worldpay"],
+  "target_industry": "Global SaaS, E-commerce, and Fintech",
+  "detected_region": "India (Global Operations)",
+  "strategic_keywords": ["AI-powered fraud prevention", "multi-currency support", "enterprise payment solutions", "revenue optimization", "global payment processing"],
+  "tech...
+2026-01-19 23:56:25,121 - INFO - Raw DeepSeek Response: {
+  "brand_name": "takeUforward",
+  "product_category": "Structured Technical Learning Programs for Competitive Programming and CS Fundamentals",
+  "inferred_opponents": ["GeeksforGeeks", "LeetCode", "Codecademy", "HackerRank", "Scaler"],
+  "target_industry": "EdTech (Technical Education)",
+  "detected_region": "India",
+  "strategic_keywords": ["competitive programming", "DSA", "System Design", "premium experience", "seamless learning"],
+  "tech_stack_clues": ["null"],
+  "reasoning_summary": "Op...
+2026-01-20 00:14:41,489 - INFO - Initialized with Model: deepseek/deepseek-r1, BaseURL: https://openrouter.ai/api/v1

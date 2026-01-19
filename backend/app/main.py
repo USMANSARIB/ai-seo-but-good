@@ -42,6 +42,8 @@ from .services.discovery_engine import DiscoveryEngine
 from .services.content_authority_scorer import ContentAuthorityScorer, ContentAsset
 from .services.community_monitor import CommunityAuthorityMonitor
 from .services.attribution_bridge import AttributionBridge, NetworkEvent
+from .services.intelligence_orchestrator import IntelligenceOrchestrator
+from .services.intelligence_provider import get_intelligence_provider, BrandIdentity
 
 # Create Tables
 Base.metadata.create_all(bind=engine)
@@ -89,6 +91,40 @@ class ScanRequest(BaseModel):
     organization_id: str
     models: List[str] = ["chatgpt", "gemini", "perplexity"] # Default to all three as requested
     limit: Optional[int] = None
+
+class AnalyzeWebsiteRequest(BaseModel):
+    url: str
+
+@app.post("/onboarding/analyze")
+async def analyze_website(request: AnalyzeWebsiteRequest):
+    """
+    V7 Magic Autocomplete: Deep scrape a website and extract brand identity.
+    Uses Gemini 1.5 Flash for intelligent extraction.
+    """
+    try:
+        provider = await get_intelligence_provider()
+        identity = await provider.deep_analyze_brand(request.url)
+        
+        return {
+            "status": "success",
+            "brand_name": identity.brand_name,
+            "product_category": identity.product_category,
+            "primary_competitors": identity.primary_competitors,
+            "target_industry": identity.target_industry,
+            "detected_region": identity.detected_region,
+            "strategic_keywords": identity.strategic_keywords,
+            "tech_stack_clues": identity.tech_stack_clues,
+            "reasoning_summary": identity.reasoning_summary,
+            "debug": {
+                "content_length": identity.raw_content_length
+            }
+        }
+    except Exception as e:
+        logger.error(f"Website analysis failed: {e}")
+        return {
+            "status": "error",
+            "message": str(e)
+        }
 
 class OnboardingRequest(BaseModel):
     brandName: str
@@ -889,6 +925,31 @@ def attribution_correlate(request: AttributionRequest):
         "confidence": 0.85,
         "model": "Perplexity"
     }
+
+# --- System Orchestration (Connective Tissue) ---
+
+class PatchRequest(BaseModel):
+    correction: str
+
+@app.post("/orchestrate/authority-patch")
+def trigger_authority_patch(request: PatchRequest):
+    """
+    Connects GroundTruthVault -> ContentScorer
+    """
+    orch = IntelligenceOrchestrator()
+    return orch.run_authority_patch_loop(request.correction)
+
+class ReputationCheckRequest(BaseModel):
+    persona_type: str
+
+@app.post("/orchestrate/reputation-check")
+def trigger_reputation_check(request: ReputationCheckRequest):
+    """
+    Connects AttributionBridge -> CommunityMonitor
+    """
+    orch = IntelligenceOrchestrator()
+    return orch.run_reputation_loop(request.persona_type)
+
 
 # --- Action Center Endpoints (Intelligence Layer) ---
 
