@@ -5,16 +5,24 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { MagicSearch, SystemTerminal, PreFilledForm, AnalysisResult } from "@/components/onboarding";
+import {
+    MagicSearch,
+    SystemTerminal,
+    PreFilledForm,
+    StrategyReview,
+    AnalysisResult,
+    Behavior
+} from "@/components/onboarding";
 import { API_BASE_URL } from "@/lib/config";
 
-type OnboardingState = "search" | "analyzing" | "confirm";
+type OnboardingState = "search" | "analyzing" | "confirm" | "strategy_review";
 
 export default function OnboardingPage() {
     const router = useRouter();
     const [state, setState] = useState<OnboardingState>("search");
     const [website, setWebsite] = useState("");
     const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
+    const [behaviors, setBehaviors] = useState<Behavior[]>([]);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const handleAnalyze = async (url: string) => {
@@ -45,7 +53,6 @@ export default function OnboardingPage() {
             }
         } catch (err) {
             console.error("Analysis error:", err);
-            // Fallback: Show form with domain-derived data
             const domain = url.replace(/^https?:\/\//, "").replace(/^www\./, "").split(".")[0];
             setAnalysisResult({
                 brand_name: domain.charAt(0).toUpperCase() + domain.slice(1),
@@ -58,15 +65,96 @@ export default function OnboardingPage() {
     };
 
     const handleTerminalComplete = () => {
-        // Small delay before showing form
         setTimeout(() => {
             setState("confirm");
         }, 500);
     };
 
-    const handleConfirm = async (data: AnalysisResult) => {
+    const handleGenerateStrategy = async (data: AnalysisResult, sampleSize: number) => {
         setIsSubmitting(true);
 
+        // Create abort controller with 120 second timeout (DeepSeek R1 is slow)
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 120000);
+
+        try {
+            const res = await fetch(`${API_BASE_URL}/onboarding/strategy/preview`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    website: website,
+                    sample_size: sampleSize,
+                    market_context: `${data.target_industry} in ${data.detected_region}`,
+                    competitors: data.primary_competitors,
+                }),
+                signal: controller.signal,
+            });
+
+            clearTimeout(timeoutId);
+
+            if (!res.ok) throw new Error("Strategy generation failed");
+
+            const result = await res.json();
+
+            if (result.status === "success" && result.behaviors) {
+                setBehaviors(result.behaviors);
+                setState("strategy_review");
+            } else {
+                throw new Error("No behaviors returned");
+            }
+        } catch (err: any) {
+            clearTimeout(timeoutId);
+            console.error("Strategy generation error:", err);
+            if (err.name === 'AbortError') {
+                alert("Strategy generation timed out (2 min). Try a smaller sample size (10).");
+            } else {
+                alert("Failed to generate strategy. Check backend logs or try again.");
+            }
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    const handleConfirmStrategy = async (finalBehaviors: Behavior[]) => {
+        setIsSubmitting(true);
+
+        try {
+            // First, save the brand to database
+            if (analysisResult) {
+                await fetch(`${API_BASE_URL}/onboarding`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        brandName: analysisResult.brand_name,
+                        website: website,
+                        productCategory: analysisResult.product_category,
+                        industry: analysisResult.target_industry,
+                        region: analysisResult.detected_region,
+                        competitors: analysisResult.primary_competitors,
+                    }),
+                });
+            }
+
+            // Then push behaviors to queue
+            const res = await fetch(`${API_BASE_URL}/onboarding/strategy/confirm`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ behaviors: finalBehaviors }),
+            });
+
+            if (!res.ok) throw new Error("Failed to confirm strategy");
+
+            router.push("/dashboard");
+        } catch (err) {
+            console.error(err);
+            alert("Failed to finalize strategy. Is the backend running?");
+            setIsSubmitting(false);
+        }
+    };
+
+    // Legacy direct confirm (bypasses strategy review)
+    const handleConfirm = async (data: AnalysisResult) => {
+        setIsSubmitting(true);
         try {
             const res = await fetch(`${API_BASE_URL}/onboarding`, {
                 method: "POST",
@@ -82,7 +170,6 @@ export default function OnboardingPage() {
             });
 
             if (!res.ok) throw new Error("Failed to save onboarding data");
-
             router.push("/dashboard");
         } catch (err) {
             console.error(err);
@@ -92,10 +179,14 @@ export default function OnboardingPage() {
     };
 
     const handleEdit = () => {
-        // Reset to allow re-entry
         setState("search");
         setAnalysisResult(null);
         setWebsite("");
+        setBehaviors([]);
+    };
+
+    const handleBackToForm = () => {
+        setState("confirm");
     };
 
     return (
@@ -152,7 +243,25 @@ export default function OnboardingPage() {
                                 data={analysisResult}
                                 website={website}
                                 onConfirm={handleConfirm}
+                                onGenerateStrategy={handleGenerateStrategy}
                                 onEdit={handleEdit}
+                                isSubmitting={isSubmitting}
+                            />
+                        </motion.div>
+                    )}
+
+                    {state === "strategy_review" && behaviors.length > 0 && (
+                        <motion.div
+                            key="strategy_review"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            className="w-full"
+                        >
+                            <StrategyReview
+                                behaviors={behaviors}
+                                onConfirm={handleConfirmStrategy}
+                                onBack={handleBackToForm}
                                 isSubmitting={isSubmitting}
                             />
                         </motion.div>

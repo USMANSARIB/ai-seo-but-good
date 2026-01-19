@@ -44,29 +44,57 @@ from .services.community_monitor import CommunityAuthorityMonitor
 from .services.attribution_bridge import AttributionBridge, NetworkEvent
 from .services.intelligence_orchestrator import IntelligenceOrchestrator
 from .services.intelligence_provider import get_intelligence_provider, BrandIdentity
+from .services.strategy_agent import StrategyAgent
+from .services.prompt_queue import PromptQueue
+
+# Initialize V7 Services
+strategy_agent = StrategyAgent()
+prompt_queue = PromptQueue()
 
 # Create Tables
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="ModelScope AI API")
 
-# Global Exception Handler
+# Helper to inject CORS headers into error responses
+def add_cors_headers(request: Request, response: JSONResponse):
+    """Manually add CORS headers to exception responses (FastAPI middleware bypass fix)"""
+    origin = request.headers.get("origin")
+    if origin:  # Allow all origins for development
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Access-Control-Allow-Credentials"] = "true"
+    return response
+
+# Global Exception Handler with CORS fix
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     logger.error(f"Global exception: {str(exc)}\n{traceback.format_exc()}")
-    return JSONResponse(
+    response = JSONResponse(
         status_code=500,
         content={"message": "Internal Server Error", "details": str(exc)},
     )
+    return add_cors_headers(request, response)
 
-# CORS
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# Pydantic Validation Error Handler (Critical Debugger)
+from fastapi.exceptions import RequestValidationError
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    logger.error(f"CRITICAL: Validation Error on {request.url.path}")
+    try:
+        body = await request.body()
+        logger.error(f"Request Body: {body.decode('utf-8')}")
+    except:
+        logger.error("Could not read request body")
+    logger.error(f"Validation Error Details: {exc.errors()}")
+    
+    response = JSONResponse(
+        status_code=422,
+        content={"error": "Schema Mismatch", "details": exc.errors()},
+    )
+    return add_cors_headers(request, response)
+
+# CORS moved to bottom of file to wrap entire app (production-grade fix)
 
 
 # --- Data Transfer Objects ---
@@ -103,7 +131,11 @@ async def analyze_website(request: AnalyzeWebsiteRequest):
     """
     try:
         provider = await get_intelligence_provider()
-        identity = await provider.deep_analyze_brand(request.url)
+        identity, raw_content = await provider.deep_analyze_brand(request.url)
+        
+        # Cache raw content for Strategy Generation (Step 2)
+        if raw_content:
+            prompt_queue.cache_crawl_data(request.url, raw_content)
         
         return {
             "status": "success",
@@ -135,7 +167,7 @@ class OnboardingRequest(BaseModel):
     competitors: List[str]
 
 @app.post("/onboarding")
-def handle_onboarding(request: OnboardingRequest, db: Session = Depends(get_db)):
+async def handle_onboarding(request: OnboardingRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     """Initialize or update organization and brands from onboarding"""
     # 1. Get or Create Org
     org = db.query(models.Organization).first()
@@ -169,8 +201,103 @@ def handle_onboarding(request: OnboardingRequest, db: Session = Depends(get_db))
             db.add(comp_brand)
     
     db.commit()
-    db.commit()
-    return {"status": "success", "org_id": org.id}
+    db.refresh(org)
+    
+    # 5. Trigger Strategy Engine (Background)
+    # Use website from request if available, strictly used for cache key lookup
+    target_url = request.website if request.website else ""
+    background_tasks.add_task(
+        run_strategy_pipeline,
+        brand_name=request.brandName,
+        website=target_url,
+        competitors=request.competitors,
+        market_context=f"Industry: {request.industry}, Region: {request.region}"
+    )
+
+    return {"status": "success", "org_id": org.id, "message": "Strategy Engine Started"}
+
+async def run_strategy_pipeline(brand_name: str, website: str, competitors: List[str], market_context: str):
+    """
+    Background Task: Executes DeepSeek Strategy -> Redis Queue
+    """
+    logger.info(f"[StrategyPipeline] Starting for {brand_name}...")
+    
+    # 1. Fetch raw data from Short-Term Memory (Redis)
+    raw_content = prompt_queue.get_crawl_data(website)
+    if not raw_content:
+        logger.warning(f"[StrategyPipeline] No cached crawl data for {website}. Using fallback context.")
+        raw_content = f"Brand: {brand_name}\nTarget Competitors: {', '.join(competitors)}\nThis is a {market_context} company."
+    
+    # 2. Generate Strategy
+    behaviors = await strategy_agent.generate_strategy(raw_content, market_context, competitors)
+    
+    # 3. Push to Queue
+    if behaviors:
+        prompt_queue.push_behaviors(behaviors)
+        logger.info(f"[StrategyPipeline] Successfully queued {len(behaviors)} behaviors for {brand_name}")
+    else:
+        logger.error(f"[StrategyPipeline] Failed to generate behaviors for {brand_name}")
+
+# --- V7.1 Interactive Strategy Review Endpoints ---
+
+class StrategyPreviewRequest(BaseModel):
+    website: str
+    sample_size: int = 50
+    market_context: str = "General Market"
+    competitors: List[str] = []
+
+class StrategyConfirmRequest(BaseModel):
+    behaviors: List[Dict[str, Any]]  # The final ordered list from frontend
+
+@app.post("/onboarding/strategy/preview")
+async def preview_strategy(request: StrategyPreviewRequest):
+    """
+    Generate strategy prompts WITHOUT pushing to queue.
+    Returns the list for user review/editing.
+    """
+    try:
+        logger.info(f"[StrategyPreview] Generating {request.sample_size} prompts for {request.website}")
+        
+        # 1. Get cached crawl data
+        raw_content = prompt_queue.get_crawl_data(request.website)
+        if not raw_content:
+            logger.warning(f"[StrategyPreview] No cached data. Using minimal context.")
+            raw_content = f"Website: {request.website}\nCompetitors: {', '.join(request.competitors)}"
+        
+        # 2. Generate (but don't push)
+        behaviors = await strategy_agent.generate_strategy(
+            crawl_data=raw_content,
+            market_context=request.market_context,
+            competitors=request.competitors,
+            sample_size=request.sample_size
+        )
+        
+        return {
+            "status": "success",
+            "count": len(behaviors),
+            "behaviors": behaviors
+        }
+    except Exception as e:
+        logger.error(f"[StrategyPreview] ERROR: {e}")
+        logger.error(f"[StrategyPreview] Traceback: {traceback.format_exc()}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/onboarding/strategy/confirm")
+async def confirm_strategy(request: StrategyConfirmRequest):
+    """
+    Push the user-approved (and potentially reordered) behaviors to Redis Queue.
+    """
+    if not request.behaviors:
+        raise HTTPException(status_code=400, detail="No behaviors provided")
+    
+    prompt_queue.push_behaviors(request.behaviors)
+    logger.info(f"[StrategyConfirm] Pushed {len(request.behaviors)} behaviors to queue")
+    
+    return {
+        "status": "success",
+        "queued": len(request.behaviors)
+    }
 
 class SettingsUpdate(BaseModel):
     brandName: Optional[str] = None
@@ -1310,3 +1437,11 @@ def get_overlay_results(scan_result_id: str, db: Session = Depends(get_db)):
             for r in results
         ]
     }
+# Production-grade CORS wrapper (applied AFTER all routes and exception handlers)
+app = CORSMiddleware(
+    app=app,
+    allow_origins=['*'],
+    allow_credentials=True,
+    allow_methods=['*'],
+    allow_headers=['*'],
+)

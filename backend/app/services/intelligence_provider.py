@@ -10,7 +10,7 @@ This replaces the `crawl4ai` dependency with `httpx` + `beautifulsoup4`.
 import os
 import json
 import asyncio
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any, List, Tuple
 from dataclasses import dataclass
 from urllib.parse import urljoin, urlparse
 from pathlib import Path
@@ -134,15 +134,10 @@ class IntelligenceProvider:
     async def close(self):
         await self.client.aclose()
 
-    async def deep_analyze_brand(self, url: str) -> BrandIdentity:
+    async def deep_analyze_brand(self, url: str) -> Tuple[BrandIdentity, str]:
         """
-        Main entry point. Scrapes the website and extracts brand identity.
-        
-        Args:
-            url: The base URL to analyze (e.g., "hubspot.com" or "https://hubspot.com")
-        
-        Returns:
-            BrandIdentity dataclass with extracted information.
+        Orchestrates the deep scrape of a URL and extracts brand identity.
+        Returns (Identity, RawMarkdownContent).
         """
         # Normalize URL
         if not url.startswith("http"):
@@ -168,13 +163,13 @@ class IntelligenceProvider:
                 tech_stack_clues=[],
                 reasoning_summary="Insufficient content to analyze.",
                 raw_content_length=len(combined_content) if combined_content else 0
-            )
+            ), ""
         
         # Step 2: Gemini Extraction
         logger.info(f"[IntelligenceProvider] Sending {len(combined_content)} chars to Gemini")
         identity = await self._extract_identity(combined_content)
         
-        return identity
+        return identity, combined_content
 
     async def _deep_scrape(self, base_url: str) -> str:
         """
@@ -228,8 +223,8 @@ class IntelligenceProvider:
                 detected_region="Global",
                 strategic_keywords=[],
                 tech_stack_clues=[],
-                reasoning_summary="DeepSeek API key not configured.",
-                raw_content_length=len(content)
+                reasoning_summary="DeepSeek extraction failed.",
+                raw_content_length=0
             )
         
         # Truncate content slightly (DeepSeek contexts vary, usually 32k or 128k, safe to keep 30k)

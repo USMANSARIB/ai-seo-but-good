@@ -16,6 +16,7 @@ interface PreFilledFormProps {
     data: AnalysisResult;
     website: string;
     onConfirm: (data: AnalysisResult) => void;
+    onGenerateStrategy: (data: AnalysisResult, sampleSize: number) => void;
     onEdit: () => void;
     isSubmitting: boolean;
 }
@@ -24,12 +25,14 @@ export default function PreFilledForm({
     data,
     website,
     onConfirm,
+    onGenerateStrategy,
     onEdit,
     isSubmitting
 }: PreFilledFormProps) {
     const [isEditing, setIsEditing] = useState(false);
     const [editData, setEditData] = useState<AnalysisResult>(data);
     const [competitorInput, setCompetitorInput] = useState("");
+    const [sampleSize, setSampleSize] = useState(50);
 
     const handleSubmit = () => {
         onConfirm(isEditing ? editData : data);
@@ -183,18 +186,34 @@ export default function PreFilledForm({
                 </div>
 
                 {/* Action */}
-                <div className="p-6 pt-0">
+                <div className="p-6 pt-0 space-y-3">
+                    {/* Sample Size Selector */}
+                    <div className="flex items-center justify-between p-3 bg-background border border-border">
+                        <label className="text-xs font-mono text-text-secondary">PROMPTS TO GENERATE</label>
+                        <select
+                            value={sampleSize}
+                            onChange={(e) => setSampleSize(Number(e.target.value))}
+                            className="bg-transparent border border-border px-3 py-1 text-sm text-text-primary cursor-pointer focus:outline-none focus:border-text-primary"
+                        >
+                            <option value={10}>10 (Quick Test)</option>
+                            <option value={50}>50 (Standard)</option>
+                            <option value={100}>100 (Thorough)</option>
+                            <option value={150}>150 (Deep)</option>
+                            <option value={200}>200 (Maximum)</option>
+                        </select>
+                    </div>
+
                     <button
-                        onClick={handleSubmit}
+                        onClick={() => onGenerateStrategy(isEditing ? editData : data, sampleSize)}
                         disabled={isSubmitting || !displayData.brand_name}
                         className="w-full bg-text-primary text-background py-4 text-sm font-bold hover:bg-white transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                     >
                         {isSubmitting ? (
-                            "INITIALIZING SCAN..."
+                            "GENERATING STRATEGY..."
                         ) : (
                             <>
                                 <Check size={16} />
-                                CONFIRM & LAUNCH SCAN
+                                GENERATE STRATEGY ({sampleSize} PROMPTS)
                             </>
                         )}
                     </button>
