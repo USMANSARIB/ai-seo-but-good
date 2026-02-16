@@ -367,13 +367,44 @@ class MLExtractionEngine:
         "Extract ranking order and recommendation strength from this text."
         
         Compares with ML extraction results and flags mismatches.
-        
-        TODO: Implement DeepSeek R1 integration
         """
-        # Placeholder for LLM verification
-        # This would call DeepSeek R1 API
-        logger.info("LLM verification not yet implemented")
-        return results
+        try:
+            from backend.app.services.llm_verifier import LLMVerifier
+            
+            # Get target brand from results
+            target_brand = results[0].brand_name if results else None
+            
+            if not target_brand:
+                return results
+            
+            # Initialize verifier
+            verifier = LLMVerifier()
+            
+            if not verifier.available:
+                logger.warning("LLM verifier not available. Skipping verification.")
+                return results
+            
+            # Verify extraction
+            verified_results = verifier.verify_extraction(
+                response_text,
+                results,
+                target_brand
+            )
+            
+            # Log verification summary
+            summary = verifier.get_verification_summary(verified_results)
+            logger.info(
+                f"LLM verification complete: "
+                f"{summary['verified']}/{summary['total']} verified, "
+                f"{summary['uncertain']} uncertain, "
+                f"{summary['conflicting']} conflicting"
+            )
+            
+            return verified_results
+            
+        except Exception as e:
+            logger.error(f"LLM verification failed: {e}")
+            return results
 
 
 def extract_with_ml(
