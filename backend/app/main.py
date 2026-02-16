@@ -26,9 +26,8 @@ from pathlib import Path
 from .services.prompt_generator import PromptGenerator
 from .automation.scan_orchestrator import ScanOrchestrator, ScanConfig
 from .services.extraction_engine import ExtractionEngine
-from .services.som_calculator import SoMCalculator
-from .services.extraction_engine import extract_from_response
-from .services.som_calculator import calculate_som
+from .services.som_calculator import SoMCalculator, calculate_som
+from .services.som_calculator_v2 import ProbabilisticSoMCalculator, SoMSnapshot as V8Snapshot, ProbabilisticSoMResult
 from .services.competitive_reasoning import analyze_competition
 from .services.action_center import ActionCenter, ActionItem
 from .services.knowledge_patcher import KnowledgePatcher
@@ -767,16 +766,51 @@ def get_stats(db: Session = Depends(get_db)):
                 top_val = m["value"]
                 top_model = m["model"]
 
+    # V8.2 Probabilistic Calculation (On-the-Fly)
+    # Fetch historical snapshots for statistical rigor
+    history_snapshots = db.query(models.SoMSnapshot)\
+        .filter(models.SoMSnapshot.brand_id == my_brand.id)\
+        .join(models.ScanJob)\
+        .order_by(models.ScanJob.created_at.desc())\
+        .limit(20)\
+        .all()
+
+    # Convert to V8 Dataclass
+    v8_snapshots = [
+        V8Snapshot(
+            timestamp=s.job.created_at if s.job else datetime.now(),
+            brand_name=my_brand.name,
+            model_name="aggregate", # We aggregate for now
+            weighted_mentions=0.0, # Not stored in old schema
+            total_prompts=1, # Default
+            som_percentage=s.overall_som * 100.0,
+            strength_breakdown={}
+        )
+        for s in history_snapshots
+    ]
+
+    # Calculate V8 Metrics
+    v8_calculator = ProbabilisticSoMCalculator(rolling_window=10)
+    v8_result = v8_calculator.calculate_som(my_brand.name, v8_snapshots)
+
     return {
         "status": "ready",
         "your_brand": brand_name,
-        "your_som": your_som,
+        "your_som": int(v8_result.rolling_average_som) if v8_snapshots else your_som, # Use rolling avg if history exists
         "share_of_model": share_of_model,
         "competitor_ranking": rankings,
         "top_insights": insights,
         "prompt_performance": prompt_performance,
         "top_model": top_model,
-        "last_scan": latest_job.created_at.isoformat()
+        "last_scan": latest_job.created_at.isoformat(),
+        # V8 Metrics
+        "confidence_interval": {
+            "lower": v8_result.confidence_interval_lower,
+            "upper": v8_result.confidence_interval_upper
+        },
+        "stability_score": v8_result.stability_score,
+        "cpi": v8_result.competitive_pressure_index,
+        "trend": v8_result.trend
     }
 
 @app.post("/scan/start")

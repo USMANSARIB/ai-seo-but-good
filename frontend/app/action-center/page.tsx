@@ -114,7 +114,7 @@ export default function ActionCenterPage() {
                                             </div>
 
                                             <button
-                                                onClick={() => action.link?.startsWith('/api') ? fetchLlmsTxt() : null}
+                                                onClick={() => action.link?.startsWith('/api') ? console.log('Execute:', action.link) : null}
                                                 className="opacity-0 group-hover:opacity-100 transition-opacity bg-text-primary text-background px-4 py-2 text-xs font-bold"
                                             >
                                                 EXECUTE →

@@ -102,13 +102,10 @@ class ProbabilisticSoMCalculator:
         """
         Calculate probabilistic SoM with statistical measures.
         
-        Args:
-            brand_name: Target brand
-            historical_snapshots: List of SoM snapshots (newest first)
-            competitor_snapshots: Dict of {competitor_name: [snapshots]}
-            
-        Returns:
-            ProbabilisticSoMResult with all metrics
+        Upgrade V8.1 (Statistical Integrity Layer):
+        - Uses T-Distribution for small N confidence intervals
+        - Calculates Signal Strength Index (SSI)
+        - Implements Volume-Aware CPI capping
         """
         if not historical_snapshots:
             return self._empty_result(brand_name)
@@ -118,6 +115,7 @@ class ProbabilisticSoMCalculator:
         
         # Extract SoM values
         som_values = [s.som_percentage for s in recent_snapshots]
+        n_samples = len(som_values)
         
         # Current (latest) SoM
         current_som = som_values[0]
@@ -126,11 +124,11 @@ class ProbabilisticSoMCalculator:
         rolling_avg = statistics.mean(som_values)
         
         # Standard deviation
-        std_dev = statistics.stdev(som_values) if len(som_values) > 1 else 0.0
+        std_dev = statistics.stdev(som_values) if n_samples > 1 else 0.0
         
-        # Confidence interval
-        ci_lower, ci_upper = self._calculate_confidence_interval(
-            rolling_avg, std_dev, len(som_values)
+        # Confidence interval (T-Distribution for small N)
+        ci_lower, ci_upper = self._calculate_confidence_interval_t_dist(
+            rolling_avg, std_dev, n_samples
         )
         
         # Stability score
@@ -142,12 +140,15 @@ class ProbabilisticSoMCalculator:
         # Per-model breakdown
         model_breakdown = self._calculate_model_breakdown(recent_snapshots)
         
-        # Competitive metrics
+        # Signal Strength Index (SSI) - V8.1 Upgrade
+        ssi_score, ssi_label = self._calculate_signal_strength_index(rolling_avg, n_samples, std_dev)
+
+        # Competitive metrics (Volume-Aware)
         cpi = 1.0
         rank = 1
         if competitor_snapshots:
-            cpi, rank = self._calculate_competitive_metrics(
-                rolling_avg, competitor_snapshots
+            cpi, rank = self._calculate_competitive_metrics_volume_aware(
+                rolling_avg, competitor_snapshots, ssi_score
             )
         
         return ProbabilisticSoMResult(
@@ -161,9 +162,138 @@ class ProbabilisticSoMCalculator:
             competitive_pressure_index=cpi,
             rank_among_competitors=rank,
             trend=trend,
-            scan_count=len(som_values),
+            scan_count=n_samples,
             model_breakdown=model_breakdown
         )
+
+    def _calculate_confidence_interval_t_dist(
+        self,
+        mean: float,
+        std_dev: float,
+        n: int
+    ) -> Tuple[float, float]:
+        """
+        Calculate confidence interval using Student's t-distribution.
+        Corrects for small sample sizes (N < 30).
+        """
+        if n < 2:
+            return (0.0, 100.0)  # Maximum uncertainty
+            
+        if n < self.min_scans_for_stats:
+             # Fallback wide interval if very few samples, but better than hardcoded ±10
+             # Using t-critical for N=2 at 95% is ~12.7, which is huge.
+             # We cap the margin at 20% for usability unless variance is massive.
+             margin = 20.0
+        else:
+            # Standard error
+            se = std_dev / math.sqrt(n)
+            
+            # Degrees of freedom
+            df = n - 1
+            
+            # T-critical value (two-tailed, alpha=0.05 for 95% CI)
+            # We use a lookup table for common DF to avoid scipy dependency in core logic if possible, 
+            # or use scipy if available. For robustness, we implement a small lookup table here.
+            # 95% Confidence Level
+            t_table = {
+                1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571,
+                6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262, 10: 2.228,
+                15: 2.131, 20: 2.086, 30: 2.042, 100: 1.984
+            }
+            
+            # simple nearest key lookup
+            t_crit = t_table.get(df, 1.96) 
+            if df > 30 and df not in t_table:
+                 t_crit = 1.96 # Converges to Z-score
+            elif df not in t_table:
+                 # Find nearest key
+                 nearest_df = min(t_table.keys(), key=lambda k: abs(k-df))
+                 t_crit = t_table[nearest_df]
+            
+            margin = t_crit * se
+        
+        return (
+            max(0.0, mean - margin),
+            min(100.0, mean + margin)
+        )
+
+    def _calculate_signal_strength_index(
+        self,
+        mean_som: float,
+        n_samples: int,
+        std_dev: float
+    ) -> Tuple[float, str]:
+        """
+        Calculate Signal Strength Index (SSI).
+        Prevents over-interpretation of low-volume or high-variance data.
+        
+        Returns:
+            (score 0-100, label)
+        """
+        # Base score starts high
+        score = 100.0
+        
+        # Penalize for low sample size
+        if n_samples < 5:
+            score -= (5 - n_samples) * 10  # -10 per missing sample below 5
+            
+        # Penalize for extreme low SoM (noise floor)
+        # If SoM < 5%, it's mostly noise/randomness
+        if mean_som < 5.0:
+            score -= 50.0  # Increased penalty: < 5% is very low signal
+        elif mean_som < 10.0:
+            score -= 20.0
+            
+        # Penalize for high variance (CV > 0.5 is noisy)
+        if mean_som > 0:
+            cv = std_dev / mean_som
+            if cv > 0.5:
+                score -= 30.0
+            elif cv > 0.2:
+                score -= 10.0
+                
+        score = max(0.0, min(100.0, score))
+        
+        if score > 80:
+            return score, "High Signal"
+        elif score > 50:
+            return score, "Medium Signal"
+        else:
+            return score, "Low Signal (Noise Risk)"
+
+    def _calculate_competitive_metrics_volume_aware(
+        self,
+        your_som: float,
+        competitor_snapshots: Dict[str, List[SoMSnapshot]],
+        ssi_score: float
+    ) -> Tuple[float, int]:
+        """
+        Calculate CPI with volume awareness.
+        Prevents "infinite ratio" illusion when competitor SoM is near zero.
+        
+        If SSI is Low, CPI is damped towards 1.0 (neutral).
+        """
+        # Standard CPI Calculation
+        cpi, rank = self._calculate_competitive_metrics(your_som, competitor_snapshots)
+        
+        # Volume/Signal Capping
+        # If signal is low, we don't trust the ratio.
+        # Damping factor: 0.0 (trust fully) to 1.0 (force to 1.0)
+        
+        damping = 0.0
+        if ssi_score < 40:
+            damping = 0.8  # Heavily damp (Low Signal)
+        elif ssi_score < 70:  # Relaxed threshold to catch Medium-Low signal
+            damping = 0.4  # Moderately damp
+            
+        # Apply damping: CPI_damped = CPI * (1 - damping) + 1.0 * damping
+        cpi_damped = cpi * (1.0 - damping) + 1.0 * damping
+        
+        # Hard cap for extreme outliers (e.g. 50x)
+        cpi_capped = min(10.0, max(0.1, cpi_damped))
+        
+        return round(cpi_capped, 2), rank
+
     
     def calculate_weighted_mentions(
         self,

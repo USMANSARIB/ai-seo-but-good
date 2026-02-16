@@ -14,6 +14,7 @@ import ActionCenterBoard from "@/components/dashboard/ActionCenterBoard";
 import AIConversionFunnel from "@/components/dashboard/AIConversionFunnel";
 import CitabilityAudit from "@/components/dashboard/CitabilityAudit";
 import SocialTrustMonitor from "@/components/dashboard/SocialTrustMonitor";
+import CitationHeatmapModal from "@/components/dashboard/CitationHeatmapModal";
 import { API_BASE_URL } from "@/lib/config";
 
 interface DashboardData {
@@ -27,12 +28,19 @@ interface DashboardData {
     message?: string;
     last_scan?: string;
     top_model?: string;
+    // V8 Metrics
+    confidence_interval?: { lower: number; upper: number };
+    stability_score?: number;
+    cpi?: number;
+    trend?: "increasing" | "stable" | "decreasing";
 }
 
 export default function DashboardPage() {
     const [data, setData] = useState<DashboardData | null>(null);
     const [loading, setLoading] = useState(true);
     const [activeTab, setActiveTab] = useState<"overview" | "insights" | "prompts" | "actions" | "content">("overview");
+    const [heatmapOpen, setHeatmapOpen] = useState(false);
+    const [selectedPrompt, setSelectedPrompt] = useState<{ prompt: string; model: string } | null>(null);
 
     useEffect(() => {
         fetch(`${API_BASE_URL}/dashboard/stats`)
@@ -119,7 +127,7 @@ export default function DashboardPage() {
                     <div className="flex flex-col md:flex-row md:items-center justify-between mb-8">
                         <div>
                             <h1 className="text-2xl font-bold text-text-primary">ModelScope AI / Dashboard</h1>
-                            <p className="text-sm text-text-secondary mt-1">Share of Model Intelligence</p>
+                            <p className="text-sm text-text-secondary mt-1">Share of Model Intelligence (V8.2)</p>
                         </div>
                         <div className="flex items-center gap-4 mt-4 md:mt-0">
                             <Link
@@ -138,10 +146,10 @@ export default function DashboardPage() {
                     </div>
 
                     {/* Tabs */}
-                    <div className="flex border-b border-border mb-8">
+                    <div className="flex border-b border-border mb-8 overflow-x-auto">
                         <button
                             onClick={() => setActiveTab("overview")}
-                            className={`px-6 py-3 text-sm font-bold transition-colors ${activeTab === "overview"
+                            className={`px-6 py-3 text-sm font-bold transition-colors whitespace-nowrap ${activeTab === "overview"
                                 ? "text-text-primary border-b-2 border-text-primary"
                                 : "text-text-secondary hover:text-text-primary"
                                 }`}
@@ -150,7 +158,7 @@ export default function DashboardPage() {
                         </button>
                         <button
                             onClick={() => setActiveTab("insights")}
-                            className={`px-6 py-3 text-sm font-bold transition-colors ${activeTab === "insights"
+                            className={`px-6 py-3 text-sm font-bold transition-colors whitespace-nowrap ${activeTab === "insights"
                                 ? "text-text-primary border-b-2 border-text-primary"
                                 : "text-text-secondary hover:text-text-primary"
                                 }`}
@@ -159,7 +167,7 @@ export default function DashboardPage() {
                         </button>
                         <button
                             onClick={() => setActiveTab("prompts")}
-                            className={`px-6 py-3 text-sm font-bold transition-colors ${activeTab === "prompts"
+                            className={`px-6 py-3 text-sm font-bold transition-colors whitespace-nowrap ${activeTab === "prompts"
                                 ? "text-text-primary border-b-2 border-text-primary"
                                 : "text-text-secondary hover:text-text-primary"
                                 }`}
@@ -168,7 +176,7 @@ export default function DashboardPage() {
                         </button>
                         <button
                             onClick={() => setActiveTab("actions")}
-                            className={`px-6 py-3 text-sm font-bold transition-colors ${activeTab === "actions"
+                            className={`px-6 py-3 text-sm font-bold transition-colors whitespace-nowrap ${activeTab === "actions"
                                 ? "text-text-primary border-b-2 border-text-primary"
                                 : "text-text-secondary hover:text-text-primary"
                                 }`}
@@ -177,7 +185,7 @@ export default function DashboardPage() {
                         </button>
                         <button
                             onClick={() => setActiveTab("content")}
-                            className={`px-6 py-3 text-sm font-bold transition-colors ${activeTab === "content"
+                            className={`px-6 py-3 text-sm font-bold transition-colors whitespace-nowrap ${activeTab === "content"
                                 ? "text-text-primary border-b-2 border-text-primary"
                                 : "text-text-secondary hover:text-text-primary"
                                 }`}
@@ -189,41 +197,61 @@ export default function DashboardPage() {
                     {/* Overview Tab */}
                     {activeTab === "overview" && (
                         <>
-                            {/* KPI Cards */}
+                            {/* KPI Cards (V8 Upgraded) */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-                                <div className="border border-border bg-surface p-5">
-                                    <p className="text-xs font-mono text-text-secondary mb-2">YOUR SOM</p>
-                                    <p className="text-4xl font-bold text-text-primary">
-                                        {data?.your_som ?? 0}%
+                                <div className="border border-border bg-surface p-5 relative overflow-hidden">
+                                    {/* SoM Card */}
+                                    <p className="text-xs font-mono text-text-secondary mb-2">PROBABILISTIC SOM</p>
+                                    <div className="flex items-baseline gap-2">
+                                        <p className="text-4xl font-bold text-text-primary">
+                                            {data?.your_som ?? 0}%
+                                        </p>
+                                        {data?.confidence_interval && (
+                                            <span className="text-xs text-text-secondary bg-background px-1 border border-border">
+                                                ±{((data.confidence_interval.upper - data.confidence_interval.lower) / 2).toFixed(1)}%
+                                            </span>
+                                        )}
+                                    </div>
+                                    <p className={`text-xs mt-2 ${data?.trend === 'increasing' ? 'text-green-500' : data?.trend === 'decreasing' ? 'text-red-500' : 'text-text-secondary'}`}>
+                                        {data?.trend === 'increasing' ? '↑ Increasing Trend' : data?.trend === 'decreasing' ? '↓ Decreasing Trend' : '→ Stable Trend'}
                                     </p>
-                                    <p className="text-xs text-green-500 mt-2">↑ 3.2% from last scan</p>
                                 </div>
 
                                 <div className="border border-border bg-surface p-5">
-                                    <p className="text-xs font-mono text-text-secondary mb-2">TOP MODEL</p>
+                                    {/* Stability / Trust Score */}
+                                    <p className="text-xs font-mono text-text-secondary mb-2">STABILITY SCORE</p>
                                     <p className="text-4xl font-bold text-text-primary">
-                                        {data?.top_model ?? "N/A"}
+                                        {data?.stability_score ?? "N/A"}
                                     </p>
-                                    <p className="text-xs text-text-secondary mt-2">Best visibility source</p>
+                                    <div className="w-full bg-background h-1 mt-2">
+                                        <div
+                                            className={`h-1 ${!data?.stability_score ? 'bg-gray-700' : data.stability_score > 80 ? 'bg-green-500' : data.stability_score > 50 ? 'bg-yellow-500' : 'bg-red-500'}`}
+                                            style={{ width: `${data?.stability_score ?? 0}%` }}
+                                        />
+                                    </div>
+                                    <p className="text-xs text-text-secondary mt-1">
+                                        {!data?.stability_score ? "Insufficient Data" : data.stability_score > 80 ? "High Reliability" : "Volatile Metrics"}
+                                    </p>
+                                </div>
+
+                                <div className="border border-border bg-surface p-5">
+                                    {/* CPI Card */}
+                                    <p className="text-xs font-mono text-text-secondary mb-2">COMPETITIVE PRESSURE</p>
+                                    <p className="text-4xl font-bold text-text-primary">
+                                        {data?.cpi ? `${data.cpi.toFixed(2)}x` : "N/A"}
+                                    </p>
+                                    <p className={`text-xs mt-2 ${!data?.cpi ? 'text-text-secondary' : data.cpi > 1.0 ? 'text-green-500' : 'text-red-500'}`}>
+                                        {data?.cpi && data.cpi > 1.0 ? "Market Leader 🏆" : "Challenger Position"}
+                                    </p>
                                 </div>
 
                                 <div className="border border-border bg-surface p-5">
                                     <p className="text-xs font-mono text-text-secondary mb-2">#1 COMPETITOR</p>
-                                    <p className="text-4xl font-bold text-text-primary">
-                                        {data?.competitor_ranking?.[0]?.name ?? "Salesforce"}
-                                    </p>
-                                    <p className="text-xs text-red-500 mt-2">
-                                        {data?.competitor_ranking?.[0]?.som ?? 58}% SoM
-                                    </p>
-                                </div>
-
-                                <div className="border border-border bg-surface p-5">
-                                    <p className="text-xs font-mono text-text-secondary mb-2">PROMPTS ANALYZED</p>
-                                    <p className="text-4xl font-bold text-text-primary">
-                                        {data?.prompt_performance?.length ?? 0}
+                                    <p className="text-4xl font-bold text-text-primary truncate">
+                                        {data?.competitor_ranking?.[0]?.name ?? "None"}
                                     </p>
                                     <p className="text-xs text-text-secondary mt-2">
-                                        {data?.last_scan ? `Last scan: ${new Date(data.last_scan).toLocaleTimeString()}` : "No scans yet"}
+                                        {data?.competitor_ranking?.[0]?.som ?? 0}% Share of Model
                                     </p>
                                 </div>
                             </div>
@@ -334,13 +362,14 @@ export default function DashboardPage() {
                                             <th className="pb-3 font-mono text-xs text-text-secondary">GEMINI</th>
                                             <th className="pb-3 font-mono text-xs text-text-secondary">PERPLEXITY</th>
                                             <th className="pb-3 font-mono text-xs text-text-secondary">STATUS</th>
+                                            <th className="pb-3 font-mono text-xs text-text-secondary text-right">ACTION</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {data?.prompt_performance && data.prompt_performance.length > 0 ? (
                                             data.prompt_performance.map((perf, idx) => (
-                                                <tr key={idx} className="border-b border-border">
-                                                    <td className="py-3 text-text-primary max-w-xs truncate">{perf.prompt}</td>
+                                                <tr key={idx} className="border-b border-border hover:bg-surface/50 transition-colors group">
+                                                    <td className="py-3 text-text-primary max-w-xs truncate font-medium">{perf.prompt}</td>
                                                     <td className={`py-3 ${perf.gpt === 1 ? 'text-green-500' : (typeof perf.gpt === 'number' ? 'text-yellow-500' : 'text-red-500')}`}>
                                                         {typeof perf.gpt === 'number' ? `✓ #${perf.gpt}` : '✗'}
                                                     </td>
@@ -351,18 +380,29 @@ export default function DashboardPage() {
                                                         {typeof perf.perplexity === 'number' ? `✓ #${perf.perplexity}` : '✗'}
                                                     </td>
                                                     <td className="py-3">
-                                                        <span className={`px-2 py-1 text-xs ${perf.status === 'WINNING' ? 'bg-green-500/10 text-green-500' :
-                                                            perf.status === 'PARTIAL' ? 'bg-yellow-500/10 text-yellow-500' :
-                                                                'bg-red-500/10 text-red-500'
+                                                        <span className={`px-2 py-1 text-xs font-bold rounded ${perf.status === 'WINNING' ? 'bg-green-500/10 text-green-500 border border-green-500/20' :
+                                                            perf.status === 'PARTIAL' ? 'bg-yellow-500/10 text-yellow-500 border border-yellow-500/20' :
+                                                                'bg-red-500/10 text-red-500 border border-red-500/20'
                                                             }`}>
                                                             {perf.status}
                                                         </span>
+                                                    </td>
+                                                    <td className="py-3 text-right">
+                                                        <button
+                                                            onClick={() => {
+                                                                setSelectedPrompt({ prompt: perf.prompt, model: "perplexity" }); // Default to PPLX for demo
+                                                                setHeatmapOpen(true);
+                                                            }}
+                                                            className="text-xs border border-border px-3 py-1.5 hover:bg-surface hover:text-text-primary transition-colors text-text-secondary opacity-0 group-hover:opacity-100"
+                                                        >
+                                                            Inspect Heatmap 🔍
+                                                        </button>
                                                     </td>
                                                 </tr>
                                             ))
                                         ) : (
                                             <tr>
-                                                <td colSpan={5} className="py-8 text-center text-text-secondary">
+                                                <td colSpan={6} className="py-8 text-center text-text-secondary">
                                                     No prompt performance data available.
                                                 </td>
                                             </tr>
@@ -400,6 +440,16 @@ export default function DashboardPage() {
             </div>
 
             <Footer />
+
+            {/* V8 Heatmap Modal */}
+            {selectedPrompt && (
+                <CitationHeatmapModal
+                    isOpen={heatmapOpen}
+                    onClose={() => setHeatmapOpen(false)}
+                    prompt={selectedPrompt.prompt}
+                    model={selectedPrompt.model}
+                />
+            )}
         </div>
     );
 }
