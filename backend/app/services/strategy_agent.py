@@ -8,27 +8,34 @@ from .intelligence_provider import get_intelligence_provider
 logger = logging.getLogger(__name__)
 
 # Simplified prompt template with properly escaped braces
-STRATEGY_TEMPLATE = """### SYSTEM PROMPT: THE STRATEGIC BEHAVIOR ARCHITECT (v2026.1)
+STRATEGY_TEMPLATE = """### SYSTEM PROMPT: THE STRATEGIC BEHAVIOR ARCHITECT (v2026.2)
 
 #### ROLE:
 You are the Lead Intelligence Officer for ModelScope AI. Generate prioritized search behaviors for GEO testing.
+
+#### TARGET BRAND: {brand_name}
 
 #### INPUT DATA:
 - CRAWL_DATA: {raw_markdown}
 - MARKET_CONTEXT: {market_context}
 - COMPETITORS: {competitor_list}
 
+#### CRITICAL CONSTRAINT:
+Every prompt MUST be a realistic search query that a real user would type into ChatGPT, Gemini, or Perplexity.
+Every prompt MUST reference "{brand_name}" by name OR be a category query where {brand_name} could appear in results.
+Do NOT generate generic prompts like "Is this brand trustworthy?" — always use the actual brand name.
+
 #### CORE TASK:
 GENERATE exactly {sample_size} prompts. Each prompt must have:
-- A realistic user search query
+- A realistic user search query mentioning {brand_name} or its market category
 - Persona type (Skeptic, Power User, Budget Optimizer, Curious Adopter)
 - Priority score (0.0-1.0)
 - Tier (HIGH/MEDIUM/LOW)
 
 #### PRIORITY LOGIC:
-- HIGH (0.8-1.0): Direct comparisons, "Is it a scam?", ROI-focused
-- MEDIUM (0.4-0.7): Feature questions, integrations, mid-funnel
-- LOW (0.1-0.3): Broad research, awareness queries
+- HIGH (0.8-1.0): Direct comparisons ("{brand_name} vs X"), trust queries ("Is {brand_name} legit?"), ROI-focused
+- MEDIUM (0.4-0.7): Feature questions ("{brand_name} integrations"), pricing, mid-funnel
+- LOW (0.1-0.3): Broad research ("Best {market_context} tools"), awareness queries
 
 #### OUTPUT FORMAT:
 Output ONLY a JSON array. Do not include thinking, prose, or markdown.
@@ -91,7 +98,8 @@ class StrategyAgent:
                 crawl_data,
                 market_context,
                 competitors,
-                current_batch_size
+                current_batch_size,
+                brand_name
             ))
         
         # 2. Run in Parallel
@@ -117,7 +125,8 @@ class StrategyAgent:
             return self._get_mock_behaviors(sample_size, competitors, brand_name, market_context)
 
     async def _run_single_batch(self, provider, crawl_data: str, market_context: str, 
-                                competitors: List[str], size: int) -> List[Dict[str, Any]]:
+                                competitors: List[str], size: int,
+                                brand_name: str = "") -> List[Dict[str, Any]]:
         """
         Generate a single batch of prompts (up to 50).
         Uses aggressive JSON extraction with regex.
@@ -125,6 +134,7 @@ class StrategyAgent:
         # Prepare formatting variables (SAFE - all braces escaped)
         try:
             prompt = STRATEGY_TEMPLATE.format(
+                brand_name=brand_name or "Unknown Brand",
                 raw_markdown=crawl_data[:15000],  # Truncate to save tokens
                 market_context=market_context,
                 competitor_list=", ".join(competitors) if competitors else "None",
