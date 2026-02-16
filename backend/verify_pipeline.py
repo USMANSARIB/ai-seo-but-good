@@ -63,13 +63,15 @@ async def main():
         print(f"❌ FAIL: Scraper Error: {e}")
         return
 
-    # --- STEP 3: EXTRACTION CHECK ---
-    print("\n[STEP 3] Verifying Identity Extraction & Form Data...")
-    print("   -> Sending content to Gemini 2.0 Flash...")
+    # 3. EXTRACTION
+    print("\n[3] Testing DeepSeek Brand Extraction...")
+    print("   -> Sending content to Gemini")
     
     try:
-        identity = await provider.deep_analyze_brand(url)
+        # Now returns (BrandIdentity, raw_content)
+        identity, raw_content = await provider.deep_analyze_brand(url)
         
+        print(f"Extraction Complete. Brand: {identity.brand_name}")
         print("\n✅ EXTRACTION SUCCESS! Validating Fields:")
         
         # Helper to check fields

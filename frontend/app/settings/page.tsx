@@ -15,17 +15,15 @@ export default function SettingsPage() {
         competitors: ["", "", ""]
     });
 
-    // Scan Config State (Mocked data for now, but UI ready)
+    // Scan Config State
     const [scanConfig, setScanConfig] = useState({
-        depth: "standard",
-        frequency: "weekly",
         models: {
-            gpt4: true,
+            chatgpt: true,
             gemini: true,
-            perplexity: true,
-            claude: false
+            perplexity: true
         },
-        promptsPerModel: 10
+        promptsPerModel: 50, // Default to all strategy prompts
+        strategySize: 50 // Number of prompts DeepSeek generates
     });
 
     const [loading, setLoading] = useState(true);
@@ -189,55 +187,81 @@ export default function SettingsPage() {
                             <div className={activeSection === 'scanning' ? 'block' : 'hidden'}>
                                 <div className="border border-border bg-surface p-8">
                                     <h2 className="text-xl font-bold text-text-primary mb-6">Scan Configuration</h2>
+                                    <p className="text-sm text-text-secondary mb-6">
+                                        Control how your AI visibility scans are executed across models.
+                                    </p>
 
                                     <div className="mb-8">
-                                        <h3 className="text-sm font-bold text-text-primary mb-4">Target Models</h3>
-                                        <div className="grid grid-cols-2 gap-4">
+                                        <h3 className="text-sm font-bold text-text-primary mb-4">Target AI Models</h3>
+                                        <p className="text-xs text-text-secondary mb-3">
+                                            Select which models to include in your scans. All enabled models will execute the same strategy-generated prompts.
+                                        </p>
+                                        <div className="grid grid-cols-1 gap-3">
                                             {Object.entries(scanConfig.models).map(([model, enabled]) => (
                                                 <div key={model}
                                                     onClick={() => handleModelToggle(model)}
                                                     className={`cursor-pointer border px-4 py-3 flex items-center justify-between transition-colors ${enabled ? 'bg-white/5 border-text-primary' : 'bg-background border-border text-text-secondary'
                                                         }`}
                                                 >
-                                                    <span className="capitalize font-bold text-sm">{model}</span>
+                                                    <div>
+                                                        <span className="capitalize font-bold text-sm">{model === 'chatgpt' ? 'ChatGPT' : model.charAt(0).toUpperCase() + model.slice(1)}</span>
+                                                        <p className="text-xs text-text-secondary mt-1">
+                                                            {model === 'chatgpt' && 'OpenAI GPT-4 / GPT-4o'}
+                                                            {model === 'gemini' && 'Google Gemini Pro'}
+                                                            {model === 'perplexity' && 'Perplexity AI'}
+                                                        </p>
+                                                    </div>
                                                     <div className={`w-3 h-3 rounded-full ${enabled ? 'bg-green-500' : 'bg-border'}`} />
                                                 </div>
                                             ))}
                                         </div>
                                     </div>
 
-                                    <div className="grid grid-cols-2 gap-6">
+                                    <div className="mb-8">
+                                        <h3 className="text-sm font-bold text-text-primary mb-4">Strategy Generation</h3>
                                         <div>
-                                            <label className="block text-xs font-mono text-text-secondary mb-2 uppercase">Analysis Depth</label>
-                                            <select className="w-full bg-background border border-border px-4 py-3 text-white focus:outline-none focus:border-text-primary">
-                                                <option value="standard">Standard (Top 50 Prompts)</option>
-                                                <option value="deep">Deep Dive (Top 200 Prompts)</option>
-                                            </select>
-                                        </div>
-                                        <div>
-                                            <label className="block text-xs font-mono text-text-secondary mb-2 uppercase">Auto-Scan Frequency</label>
-                                            <select className="w-full bg-background border border-border px-4 py-3 text-white focus:outline-none focus:border-text-primary">
-                                                <option value="manual">Manual Only</option>
-                                                <option value="weekly">Weekly</option>
-                                                <option value="daily">Daily</option>
-                                            </select>
+                                            <label className="block text-xs font-mono text-text-secondary mb-2 uppercase">Prompts Per Strategy</label>
+                                            <div className="flex items-center gap-4">
+                                                <input
+                                                    type="range"
+                                                    min="10"
+                                                    max="200"
+                                                    step="10"
+                                                    value={scanConfig.strategySize || 50}
+                                                    onChange={(e) => setScanConfig((prev: any) => ({ ...prev, strategySize: parseInt(e.target.value) }))}
+                                                    className="flex-1 h-2 bg-surface border border-border rounded-lg appearance-none cursor-pointer accent-text-primary"
+                                                />
+                                                <span className="w-12 text-center border border-border py-2 bg-background font-mono text-sm">{scanConfig.strategySize || 50}</span>
+                                            </div>
+                                            <p className="text-xs text-text-secondary mt-2">DeepSeek will generate this many buyer-intent prompts during onboarding.</p>
                                         </div>
                                     </div>
 
-                                    <div className="mt-6">
-                                        <label className="block text-xs font-mono text-text-secondary mb-2 uppercase">Prompts Per Model (Test Limit)</label>
-                                        <div className="flex items-center gap-4">
-                                            <input
-                                                type="range"
-                                                min="1"
-                                                max="50"
-                                                value={scanConfig.promptsPerModel || 10}
-                                                onChange={(e) => setScanConfig((prev: any) => ({ ...prev, promptsPerModel: parseInt(e.target.value) }))}
-                                                className="flex-1 h-2 bg-surface border border-border rounded-lg appearance-none cursor-pointer accent-pink-500"
-                                            />
-                                            <span className="w-12 text-center border border-border py-2 bg-background font-mono text-sm">{scanConfig.promptsPerModel || 10}</span>
+                                    <div className="border-t border-border pt-6">
+                                        <h3 className="text-sm font-bold text-text-primary mb-4">Execution Limits (Testing)</h3>
+                                        <div>
+                                            <label className="block text-xs font-mono text-text-secondary mb-2 uppercase">Max Prompts Per Scan</label>
+                                            <div className="flex items-center gap-4">
+                                                <input
+                                                    type="range"
+                                                    min="1"
+                                                    max="200"
+                                                    value={scanConfig.promptsPerModel || 50}
+                                                    onChange={(e) => setScanConfig((prev: any) => ({ ...prev, promptsPerModel: parseInt(e.target.value) }))}
+                                                    className="flex-1 h-2 bg-surface border border-border rounded-lg appearance-none cursor-pointer accent-yellow-500"
+                                                />
+                                                <span className="w-12 text-center border border-border py-2 bg-background font-mono text-sm">{scanConfig.promptsPerModel || 50}</span>
+                                            </div>
+                                            <p className="text-xs text-text-secondary mt-2">
+                                                Limit execution for testing. Set to max ({scanConfig.strategySize}) to run full strategy.
+                                            </p>
                                         </div>
-                                        <p className="text-xs text-text-secondary mt-2">Limits the number of prompts run per session to manage API costs.</p>
+                                    </div>
+
+                                    <div className="mt-6 p-4 bg-yellow-500/10 border border-yellow-500/30">
+                                        <p className="text-xs text-yellow-400">
+                                            <strong>Note:</strong> After changing settings, regenerate your strategy from the onboarding page to apply new prompt counts.
+                                        </p>
                                     </div>
                                 </div>
                             </div>

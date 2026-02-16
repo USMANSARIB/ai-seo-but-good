@@ -10,8 +10,11 @@ logger = logging.getLogger(__name__)
 class PromptQueue:
     """
     Manages the Redis Priority Queue (ZSET) for AI Scans.
+    Also acts as 'Short-Term Memory' for raw crawl data.
     """
     QUEUE_KEY = "prompt_queue"
+    CACHE_PREFIX = "crawl_cache:"
+
     
     def __init__(self, use_fake: bool = False):
         redis_url = os.getenv("REDIS_URL")
@@ -28,6 +31,17 @@ class PromptQueue:
                 logger.error(f"[PromptQueue] Redis Connection Failed: {e}. Falling back to FakeRedis.")
                 self.redis = fakeredis.FakeStrictRedis(decode_responses=True)
 
+    def cache_crawl_data(self, url: str, content: str, ttl: int = 3600):
+        """Cache raw crawl data for Strategy Generation step"""
+        key = f"{self.CACHE_PREFIX}{url}"
+        self.redis.setex(key, ttl, content)
+        logger.info(f"[PromptQueue] Cached crawl data for {url} ({len(content)} chars)")
+
+    def get_crawl_data(self, url: str) -> Optional[str]:
+        """Retrieve raw crawl data"""
+        key = f"{self.CACHE_PREFIX}{url}"
+        return self.redis.get(key)
+    
     def push_behaviors(self, behaviors: List[Dict[str, Any]], ttl_seconds: int = 7200):
         """
         Pushes a list of behaviors to the ZSET.

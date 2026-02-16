@@ -284,19 +284,46 @@ async def preview_strategy(request: StrategyPreviewRequest):
 
 
 @app.post("/onboarding/strategy/confirm")
-async def confirm_strategy(request: StrategyConfirmRequest):
+async def confirm_strategy(request: StrategyConfirmRequest, db: Session = Depends(get_db)):
     """
     Push the user-approved (and potentially reordered) behaviors to Redis Queue.
+    AND persist them to the Database as active Prompts for scanning.
     """
     if not request.behaviors:
         raise HTTPException(status_code=400, detail="No behaviors provided")
     
+    # 1. Push to Redis Queue (for future advanced workflows)
     prompt_queue.push_behaviors(request.behaviors)
     logger.info(f"[StrategyConfirm] Pushed {len(request.behaviors)} behaviors to queue")
     
+    # 2. Persist to Database (Critical: makes them available for /scan/start)
+    org = db.query(models.Organization).first()
+    if not org:
+        raise HTTPException(status_code=404, detail="Organization not found")
+    
+    # Deactivate old prompts (optional: clean slate per strategy generation)
+    db.query(models.Prompt).filter_by(organization_id=org.id).update({"is_active": False})
+    
+    # Convert behaviors to Prompt records
+    for behavior in request.behaviors:
+        prompt_db = models.Prompt(
+            organization_id=org.id,
+            query_text=behavior["prompt"],
+            category=behavior.get("persona", "STRATEGY"),
+            weight=behavior.get("priority_score", 0.5),
+            persona=behavior.get("persona"),
+            funnel_stage=behavior.get("tier", "MEDIUM"),
+            is_active=True
+        )
+        db.add(prompt_db)
+    
+    db.commit()
+    logger.info(f"[StrategyConfirm] Saved {len(request.behaviors)} prompts to database")
+    
     return {
         "status": "success",
-        "queued": len(request.behaviors)
+        "queued": len(request.behaviors),
+        "saved_to_db": len(request.behaviors)
     }
 
 class SettingsUpdate(BaseModel):

@@ -26,15 +26,30 @@ Don't just see the score—understand the *why*.
 *   **Structural Bias Analysis:** Identifies if you are losing because competitors use better schemas (Tables, Lists, JSON-LD).
 *   **Citation Tracing:** Maps exactly which sources (G2, Reddit, TechCrunch) the AI is using to construct its opinion of you.
 
-### 3. 🛠️ Action Center & Remediation
+### 3. 💸 Revenue Attribution & ROI
+Connect AI visibility to bottom-line impact.
+*   **The "Dark Funnel" Bridge:** Correlate spikes in AI citations with Direct Traffic conversions using our Sankey visualization.
+*   **Dollar Value of Mention:** Estimate the equivalent ad-spend value of organic AI recommendations.
+
+### 4. 🧭 Market Intelligence
+*   **Semantic Perception Maps:** 2D mapping of how your brand is perceived vs. competitors (e.g., "Premium vs. Cheap", "Innovation vs. Legacy").
+*   **Invisible Opponents:** Discover niche competitors or Reddit threads that are stealing market share in AI responses, even if they don't rank on Google.
+
+### 5. 🛠️ Action Center & Remediation
 Turn insights into engineering tickets.
 *   **Fix-It Checklists:** Prioritized list of actions (e.g., "Add Pricing Comparison Table", "Implement FAQ Schema").
 *   **Hallucination Patching:** Detects factual errors in AI responses and generates corrective content strategies.
 *   **`llms.txt` Generator:** Auto-generates the standard file for guiding AI crawlers on your site.
+*   **Wikidata Patcher:** Correct factual inaccuracies at the source (Knowledge Graph) via our guided wizard.
 
-### 4. 🤖 Human-Centric Automation
+### 6. 🤖 Human-Centric Automation
 *   **Undetectable Scanning:** Uses `HumanBehavior` algorithms (randomized typing, scrolling, thinking pauses) to interact with chat interfaces naturally.
 *   **Browser-Based:** Runs via Playwright in a real browser context, capturing the true user experience, not a sanitized API response.
+*   **Mock Demo Mode:** Includes a full mock data mode for safe demonstrations and sales without live scanning.
+
+### 7. 🎭 Persona Orchestrator & Onboarding
+*   **Magic Search:** Auto-detects brand, industry, and competitors from a single URL.
+*   **Strategy Engine:** DeepSeek R1 integration generates custom buyer personas ("The Skeptic", "The Bargain Hunter") to simulate during scans.
 
 ---
 
@@ -44,11 +59,12 @@ Built on a modern, decoupled **Service-Oriented Architecture (SOA)** designed fo
 
 | Component | Technology | Description |
 | :--- | :--- | :--- |
-| **Frontend** | **Next.js 14** | App Router, Server Components, TypeScript, Tailwind CSS. |
+| **Frontend** | **Next.js 14** | App Router, Server Components, TypeScript, Tailwind CSS, Framer Motion. |
 | **Backend** | **FastAPI** | High-performance async Python API with Pydantic validation. |
-| **Database** | **SQLite / Postgres** | SQLAlchemy ORM. Single-tenant ready. |
+| **Database** | **SQLite** | SQLAlchemy ORM. Single-tenant ready (Migration to Postgres planned). |
 | **Automation** | **Playwright** | Headless browser automation with persistent session management. |
-| **Security** | **SlowAPI / Logger** | Integrated rate limiting and structured logging. |
+| **AI Integration** | **DeepSeek R1** | Strategy generation and persona simulation. |
+| **Security** | **SlowAPI** | Integrated rate limiting and structured logging. |
 
 ---
 
@@ -68,7 +84,7 @@ We take security seriously. This project has undergone a comprehensive internal 
 
 ### Prerequisites
 *   Python 3.10+
-*   Node.js 18+
+*   Node.js 18+ (tested on v20)
 *   Git
 
 ### 1. Installation
@@ -100,11 +116,11 @@ python -m backend.init_db_v2
 ```
 
 ### 3. Session Setup (Critical)
-Log in to your AI accounts (ChatGPT, Gemini, Perplexity) to enable scanning.
+Log in to your AI accounts (ChatGPT, Gemini, Perplexity) to enable specific scanning models.
 
 ```bash
+# Interactive Login wizard
 python -m backend.app.automation.setup_sessions
-# Follow the interactive wizard to log in safely.
 ```
 
 ### 4. Running the Platform
@@ -113,6 +129,7 @@ python -m backend.app.automation.setup_sessions
 
 *Terminal 1 (Backend):*
 ```bash
+# Run from root directory
 python -m uvicorn backend.app.main:app --reload --port 8000
 ```
 
@@ -150,12 +167,12 @@ modelscope-ai/
 ├── backend/
 │   ├── app/
 │   │   ├── automation/      # Human-like Browser Automation
-│   │   ├── services/        # Intelligence Engines (SoM, Overlay)
+│   │   ├── services/        # Intelligence Engines (SoM, Overlay, Persona)
 │   │   ├── main.py          # API Gateway & Rate Limiting
 │   │   └── logger.py        # Structured Logging
 │   └── sessions/            # (Ignored) Encrypted Browser Sessions
 ├── frontend/
-│   ├── app/                 # Next.js Pages (Dashboard, Analysis)
+│   ├── app/                 # Next.js Pages (Dashboard, Analysis, Onboarding)
 │   └── components/          # Reusable UI Components
 ├── docs/                    # Architecture & Security Documentation
 └── SECURITY_AUDIT_REPORT_V2.md # Latest Audit Findings

@@ -17,3 +17,133 @@
   "tech_stack_clues": ["null"],
   "reasoning_summary": "Op...
 2026-01-20 00:14:41,489 - INFO - Initialized with Model: deepseek/deepseek-r1, BaseURL: https://openrouter.ai/api/v1
+2026-01-20 00:22:25,151 - INFO - Raw DeepSeek Response: {
+  "brand_name": "Brand24",
+  "product_category": "AI-Powered Social Listening for Brand Reputation Management and Competitive Intelligence",
+  "inferred_opponents": ["Sprout Social", "Brandwatch", "Meltwater", "Talkwalker", "Hootsuite"],
+  "target_industry": "Cross-Industry",
+  "detected_region": "United States",
+  "strategic_keywords": ["Social Listening", "Sentiment Analysis", "Brand Monitoring"],
+  "tech_stack_clues": ["API Access", "Mobile App", "Slack Integration", "Microsoft Teams Integr...
+2026-01-20 00:27:16,676 - INFO - Initialized with Model: deepseek/deepseek-r1, BaseURL: https://openrouter.ai/api/v1
+2026-01-20 00:28:06,867 - INFO - Raw DeepSeek Response: {
+  "brand_name": "Stripe",
+  "product_category": "End-to-End Financial Infrastructure for Digital Businesses",
+  "inferred_opponents": ["PayPal", "Adyen", "Square", "Braintree", "Worldpay"],
+  "target_industry": "Global Digital Commerce",
+  "detected_region": "Global (Primary: India)",
+  "strategic_keywords": ["AI-Powered Payments", "Revenue Operations", "Global Payment Processing", "Fraud Prevention", "Checkout Optimization"],
+  "tech_stack_clues": ["OpenAI", "Amazon", "Google", "Stripe SDK", ...
+2026-01-20 00:28:26,996 - INFO - Initialized with Model: deepseek/deepseek-r1, BaseURL: https://openrouter.ai/api/v1
+2026-01-20 00:39:49,483 - INFO - Initialized with Model: deepseek/deepseek-r1, BaseURL: https://openrouter.ai/api/v1
+2026-01-20 00:40:40,076 - INFO - Raw DeepSeek Response: {
+  "brand_name": "Flipkart",
+  "product_category": "One-Stop Online Shopping for Consumer Electronics, Fashion, and Home Goods",
+  "inferred_opponents": ["Amazon India", "Snapdeal", "Meesho", "Tata Cliq", "Reliance JioMart"],
+  "target_industry": "E-commerce",
+  "detected_region": "India",
+  "strategic_keywords": ["Online Shopping", "Electronics", "Fashion"],
+  "tech_stack_clues": [],
+  "reasoning_summary": "Flipkart's broad product range (electronics, fashion, home goods) and Indian market foc...
+2026-01-20 00:45:36,741 - INFO - Initialized with Model: deepseek/deepseek-r1, BaseURL: https://openrouter.ai/api/v1
+2026-01-20 00:46:41,666 - INFO - Raw DeepSeek Response: {
+  "brand_name": "Flipkart",
+  "product_category": "Unified Online Marketplace for Everyday Consumer Goods",
+  "inferred_opponents": ["Amazon India", "Snapdeal", "Reliance JioMart", "Tata Cliq", "Meesho"],
+  "target_industry": "Indian E-commerce Retail",
+  "detected_region": "India",
+  "strategic_keywords": ["Online Shopping", "Best deals", "Electronics"],
+  "tech_stack_clues": [],
+  "reasoning_summary": "Opponents inferred as major Indian e-commerce platforms competing for multi-category consu...
+2026-01-20 00:50:01,970 - INFO - Raw DeepSeek Response: {
+  "brand_name": "Flipkart",
+  "product_category": "Aggregated Multi-Category Retail Marketplace for Indian Consumers",
+  "inferred_opponents": ["Amazon India", "Snapdeal", "Tata Cliq", "JioMart", "Meesho"],
+  "target_industry": "Multi-Category Online Retail",
+  "detected_region": "India",
+  "strategic_keywords": ["Online Shopping", "Best Deals", "Electronics", "Fashion", "Grocery"],
+  "tech_stack_clues": [],
+  "reasoning_summary": "Flipkart's comprehensive product range and Indian market focus...
+2026-01-20 01:03:56,165 - INFO - Raw DeepSeek Response: {
+  "brand_name": "Flipkart",
+  "product_category": "One-Stop Online Marketplace for Consumer Goods and Services",
+  "inferred_opponents": ["Amazon India", "Snapdeal", "Myntra", "Tata Cliq", "Reliance JioMart"],
+  "target_industry": "Indian E-commerce Retail",
+  "detected_region": "India",
+  "strategic_keywords": ["Online Shopping", "Best Deals", "Electronics"],
+  "tech_stack_clues": [],
+  "reasoning_summary": "Opponents were inferred based on Flipkart's position as a dominant Indian e-commerce ...
+2026-01-20 01:08:24,348 - INFO - Raw DeepSeek Response: {
+  "brand_name": "Flipkart",
+  "product_category": "Multi-Category Online Marketplace for Consumer Goods and Services",
+  "inferred_opponents": ["Amazon India", "Snapdeal", "Meesho", "Tata CLiQ", "Reliance JioMart"],
+  "target_industry": "General E-commerce Retail",
+  "detected_region": "India",
+  "strategic_keywords": ["Online Shopping", "Best Deals", "Electronics"],
+  "tech_stack_clues": [],
+  "reasoning_summary": "Inferred opponents are leading Indian e-commerce platforms and global competit...
+2026-01-20 01:08:57,919 - INFO - Raw DeepSeek Response: {
+  "brand_name": "Flipkart",
+  "product_category": "Unified Online Marketplace for Multi-Category Consumer Goods Purchases",
+  "inferred_opponents": ["Amazon India", "Snapdeal", "Meesho", "JioMart", "Tata Cliq"],
+  "target_industry": "E-commerce Retail",
+  "detected_region": "India",
+  "strategic_keywords": ["Best deals", "Online Shopping", "5G smartphones", "Cash on Delivery"],
+  "tech_stack_clues": ["Mobile App Ecosystem", "Browser Extension Availability"],
+  "reasoning_summary": "Chosen oppo...
+2026-01-20 01:19:59,655 - INFO - Raw DeepSeek Response: {
+  "brand_name": "Flipkart",
+  "product_category": "One-Stop Online Shopping for Consumer Goods",
+  "inferred_opponents": ["Amazon India", "Snapdeal", "Meesho", "Tata CLiQ", "Reliance Digital"],
+  "target_industry": "E-commerce",
+  "detected_region": "India",
+  "strategic_keywords": ["Online Shopping", "Best Deals", "Electronics", "Fashion", "Grocery"],
+  "tech_stack_clues": [],
+  "reasoning_summary": "Flipkart's broad product range and Indian market focus place it in direct competition with ma...
+2026-01-20 01:32:55,517 - INFO - Raw DeepSeek Response: {
+  "brand_name": "Stripe",
+  "product_category": "Global Payment Processing and Revenue Optimization for Digital Businesses",
+  "inferred_opponents": ["PayPal", "Adyen", "Square", "Braintree", "Razorpay"],
+  "target_industry": "Cross-Industry Digital Commerce",
+  "detected_region": "India",
+  "strategic_keywords": ["AI-powered platform", "fraud detection", "payment optimizations", "multi-currency", "checkout conversion"],
+  "tech_stack_clues": ["Third-party integrations (OpenAI, Amazon, Shopify...
+2026-01-20 01:36:25,521 - INFO - Raw DeepSeek Response: {
+  "brand_name": "Flipkart",
+  "product_category": "Comprehensive Online Marketplace for Diverse Consumer Goods and Services",
+  "inferred_opponents": ["Amazon India", "Snapdeal", "Reliance JioMart", "Tata CLiQ", "Paytm Mall"],
+  "target_industry": "E-commerce",
+  "detected_region": "India",
+  "strategic_keywords": ["Online Shopping", "Best deals", "Electronics", "Fashion", "Grocery"],
+  "tech_stack_clues": [],
+  "reasoning_summary": "Opponents were chosen based on Flipkart's broad e-commerce o...
+2026-01-20 02:00:43,319 - INFO - Initialized with Model: deepseek/deepseek-r1, BaseURL: https://openrouter.ai/api/v1
+2026-01-20 13:13:16,022 - INFO - Initialized with Model: deepseek/deepseek-r1, BaseURL: https://openrouter.ai/api/v1
+2026-01-22 11:05:06,784 - INFO - Initialized with Model: deepseek/deepseek-r1, BaseURL: https://openrouter.ai/api/v1
+2026-01-22 11:05:33,954 - INFO - Raw DeepSeek Response: {
+  "brand_name": "Monkeytype",
+  "product_category": "Personalized Typing Skill Development and Performance Tracking",
+  "inferred_opponents": ["Typing.com", "Keybr", "10FastFingers", "NitroType", "TypeRacer"],
+  "target_industry": "EdTech (Typing Tutoring)",
+  "detected_region": "United States",
+  "strategic_keywords": ["typing test", "wpm", "accuracy", "customizable typing", "practice words"],
+  "tech_stack_clues": ["Cloudflare", "Google Analytics", "Sentry"],
+  "reasoning_summary": "Monkeyty...
+2026-01-22 11:24:41,500 - INFO - Raw DeepSeek Response: {
+  "brand_name": "Google",
+  "product_category": "Universal Information Access and AI-Powered Productivity Solutions",
+  "inferred_opponents": ["Microsoft", "Apple", "Amazon", "Meta", "OpenAI"],
+  "target_industry": "Technology",
+  "detected_region": "India",
+  "strategic_keywords": ["AI", "Gemini", "Search"],
+  "tech_stack_clues": ["Gemini AI", "Google ecosystem integration"],
+  "reasoning_summary": "Opponents were selected based on competition in core areas like search engines (Microsoft Bing...
+2026-01-22 11:30:27,208 - INFO - Raw DeepSeek Response: {
+  "brand_name": "Flipkart",
+  "product_category": "One-Stop Online Shopping Marketplace for Multi-Category Consumer Goods",
+  "inferred_opponents": ["Amazon India", "Snapdeal", "Meesho", "Tata Cliq", "Reliance JioMart"],
+  "target_industry": "E-commerce",
+  "detected_region": "India",
+  "strategic_keywords": ["Online Shopping", "Best Deals", "Electronics"],
+  "tech_stack_clues": [],
+  "reasoning_summary": "Opponents selected based on Flipkart's position as a multi-category Indian e-commerce le...
