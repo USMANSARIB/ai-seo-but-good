@@ -147,3 +147,13 @@
   "strategic_keywords": ["Online Shopping", "Best Deals", "Electronics"],
   "tech_stack_clues": [],
   "reasoning_summary": "Opponents selected based on Flipkart's position as a multi-category Indian e-commerce le...
+2026-02-16 21:03:13,707 - INFO - Initialized with Model: deepseek/deepseek-r1, BaseURL: https://openrouter.ai/api/v1
+2026-02-16 21:03:39,056 - INFO - Raw DeepSeek Response: {
+  "brand_name": "MyFitness",
+  "product_category": "High-Protein Nutritional Foods for Fitness Enthusiasts",
+  "inferred_opponners": ["MuscleBlaze", "MyProtein", "GNC", "Quest Nutrition", "Optimum Nutrition"],
+  "target_industry": "Health & Wellness",
+  "detected_region": "India",
+  "strategic_keywords": ["High Protein", "Peanut Butter", "Fitness", "Healthy Breakfast", "Zero Added Sugar"],
+  "tech_stack_clues": ["WhatsApp Integration", "E-commerce Cart System", "Pincode Delivery System"],
+  "r...

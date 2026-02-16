@@ -228,7 +228,7 @@ async def run_strategy_pipeline(brand_name: str, website: str, competitors: List
         raw_content = f"Brand: {brand_name}\nTarget Competitors: {', '.join(competitors)}\nThis is a {market_context} company."
     
     # 2. Generate Strategy
-    behaviors = await strategy_agent.generate_strategy(raw_content, market_context, competitors)
+    behaviors = await strategy_agent.generate_strategy(raw_content, market_context, competitors, brand_name=brand_name)
     
     # 3. Push to Queue
     if behaviors:
@@ -249,7 +249,7 @@ class StrategyConfirmRequest(BaseModel):
     behaviors: List[Dict[str, Any]]  # The final ordered list from frontend
 
 @app.post("/onboarding/strategy/preview")
-async def preview_strategy(request: StrategyPreviewRequest):
+async def preview_strategy(request: StrategyPreviewRequest, db: Session = Depends(get_db)):
     """
     Generate strategy prompts WITHOUT pushing to queue.
     Returns the list for user review/editing.
@@ -257,18 +257,26 @@ async def preview_strategy(request: StrategyPreviewRequest):
     try:
         logger.info(f"[StrategyPreview] Generating {request.sample_size} prompts for {request.website}")
         
+        # Get brand name from DB for context-aware generation
+        org = db.query(models.Organization).first()
+        brand_name = ""
+        if org:
+            my_brand = db.query(models.Brand).filter_by(organization_id=org.id, is_competitor=False).first()
+            brand_name = my_brand.name if my_brand else ""
+        
         # 1. Get cached crawl data
         raw_content = prompt_queue.get_crawl_data(request.website)
         if not raw_content:
             logger.warning(f"[StrategyPreview] No cached data. Using minimal context.")
-            raw_content = f"Website: {request.website}\nCompetitors: {', '.join(request.competitors)}"
+            raw_content = f"Brand: {brand_name}\nWebsite: {request.website}\nCompetitors: {', '.join(request.competitors)}"
         
         # 2. Generate (but don't push)
         behaviors = await strategy_agent.generate_strategy(
             crawl_data=raw_content,
             market_context=request.market_context,
             competitors=request.competitors,
-            sample_size=request.sample_size
+            sample_size=request.sample_size,
+            brand_name=brand_name
         )
         
         return {

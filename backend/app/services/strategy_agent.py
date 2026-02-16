@@ -58,21 +58,30 @@ class StrategyAgent:
                                 crawl_data: str, 
                                 market_context: str = "General Market Analysis", 
                                 competitors: List[str] = [],
-                                sample_size: int = 20) -> List[Dict[str, Any]]:
+                                sample_size: int = 20,
+                                brand_name: str = "") -> List[Dict[str, Any]]:
         """
         Executes the strategy generation with parallel batching.
         sample_size: Number of prompts to generate (5-200).
+        brand_name: The user's brand for context-aware prompt generation.
         """
+        # Extract brand name from crawl_data if not provided
+        if not brand_name and crawl_data:
+            for line in crawl_data.split('\n'):
+                if line.strip().startswith('Brand:'):
+                    brand_name = line.split(':', 1)[1].strip()
+                    break
+        
         provider = await get_intelligence_provider()
         if not provider.openai_client:
             logger.error("[StrategyAgent] DeepSeek Client not configured.")
-            return self._get_mock_behaviors(sample_size, competitors)
+            return self._get_mock_behaviors(sample_size, competitors, brand_name, market_context)
 
         # 1. Split into batches of 50 to avoid token limits
         batch_size = 50
         num_batches = (sample_size + batch_size - 1) // batch_size
         
-        logger.info(f"[StrategyAgent] Generating {sample_size} prompts in {num_batches} parallel batches")
+        logger.info(f"[StrategyAgent] Generating {sample_size} prompts for '{brand_name}' in {num_batches} parallel batches")
         
         tasks = []
         for i in range(num_batches):
@@ -99,13 +108,13 @@ class StrategyAgent:
             
             if not all_behaviors:
                 logger.warning("[StrategyAgent] All batches failed, using mock data")
-                return self._get_mock_behaviors(sample_size, competitors)
+                return self._get_mock_behaviors(sample_size, competitors, brand_name, market_context)
             
             return all_behaviors[:sample_size]
             
         except Exception as e:
             logger.error(f"[StrategyAgent] Parallel execution failed: {e}")
-            return self._get_mock_behaviors(sample_size, competitors)
+            return self._get_mock_behaviors(sample_size, competitors, brand_name, market_context)
 
     async def _run_single_batch(self, provider, crawl_data: str, market_context: str, 
                                 competitors: List[str], size: int) -> List[Dict[str, Any]]:
@@ -170,33 +179,44 @@ class StrategyAgent:
             logger.error(f"[StrategyAgent] Batch generation failed: {e}")
             return []
 
-    def _get_mock_behaviors(self, sample_size: int, competitors: List[str]) -> List[Dict[str, Any]]:
-        """Generate mock behaviors when DeepSeek fails"""
-        logger.warning("[StrategyAgent] Using MOCK behaviors due to API failure")
+    def _get_mock_behaviors(self, sample_size: int, competitors: List[str], 
+                            brand_name: str = "", market_context: str = "") -> List[Dict[str, Any]]:
+        """Generate brand-specific fallback behaviors when DeepSeek fails"""
+        logger.warning(f"[StrategyAgent] Using MOCK behaviors for '{brand_name}' due to API failure")
         competitor = competitors[0] if competitors else "Competitor"
+        comp2 = competitors[1] if len(competitors) > 1 else competitor
+        brand = brand_name or "Your Brand"
+        
+        # Brand-specific, buyer-intent prompts across funnel stages
         mock_prompts = [
-            f"Is this brand trustworthy?",
-            f"Compare this vs {competitor}",
-            f"What are the hidden fees?",
-            f"Best alternatives to this service",
-            f"Customer reviews and complaints",
-            f"Pricing comparison with competitors",
-            f"Is it worth the money?",
-            f"Security and privacy concerns",
-            f"How does the API work?",
-            f"Enterprise features and pricing",
+            # HIGH INTENT — Direct comparison & purchase
+            {"prompt": f"Best {market_context or 'software'} tools in 2026", "persona": "Curious Adopter", "tier": "HIGH", "score": 0.95, "reasoning": f"Top-funnel discovery for {brand}"},
+            {"prompt": f"{brand} vs {competitor} comparison", "persona": "Skeptic", "tier": "HIGH", "score": 0.92, "reasoning": f"Direct head-to-head with top competitor"},
+            {"prompt": f"Is {brand} worth the price?", "persona": "Budget Optimizer", "tier": "HIGH", "score": 0.90, "reasoning": "Price sensitivity — ROI validation"},
+            {"prompt": f"{brand} reviews and ratings 2026", "persona": "Skeptic", "tier": "HIGH", "score": 0.88, "reasoning": "Social proof / trust validation"},
+            {"prompt": f"{brand} vs {comp2} which is better", "persona": "Power User", "tier": "HIGH", "score": 0.85, "reasoning": f"Secondary competitor comparison"},
+            # MEDIUM INTENT — Feature & use-case exploration
+            {"prompt": f"{brand} pricing plans and features", "persona": "Budget Optimizer", "tier": "MEDIUM", "score": 0.70, "reasoning": "Mid-funnel pricing research"},
+            {"prompt": f"What are the pros and cons of {brand}?", "persona": "Skeptic", "tier": "MEDIUM", "score": 0.65, "reasoning": "Balanced evaluation query"},
+            {"prompt": f"{brand} for small business", "persona": "Curious Adopter", "tier": "MEDIUM", "score": 0.60, "reasoning": "Segment-specific fit check"},
+            {"prompt": f"{brand} integrations and API", "persona": "Power User", "tier": "MEDIUM", "score": 0.55, "reasoning": "Technical due diligence"},
+            {"prompt": f"How to migrate from {competitor} to {brand}", "persona": "Power User", "tier": "MEDIUM", "score": 0.50, "reasoning": "Switching intent signal"},
+            # LOW INTENT — Awareness & research
+            {"prompt": f"What is {brand} used for?", "persona": "Curious Adopter", "tier": "LOW", "score": 0.35, "reasoning": "Top-of-funnel awareness"},
+            {"prompt": f"{brand} alternatives", "persona": "Budget Optimizer", "tier": "LOW", "score": 0.30, "reasoning": "Alternative seeking — defensive"},
+            {"prompt": f"Best free {market_context or 'software'} tools", "persona": "Budget Optimizer", "tier": "LOW", "score": 0.25, "reasoning": "Free-tier exploration"},
+            {"prompt": f"{brand} enterprise security features", "persona": "Power User", "tier": "LOW", "score": 0.20, "reasoning": "Enterprise due diligence"},
+            {"prompt": f"{brand} customer support quality", "persona": "Skeptic", "tier": "LOW", "score": 0.15, "reasoning": "Post-purchase risk assessment"},
         ]
         
         behaviors = []
-        for i, prompt in enumerate(mock_prompts[:sample_size]):
-            score = 0.9 - (i * 0.08)
-            tier = "HIGH" if score >= 0.7 else "MEDIUM" if score >= 0.4 else "LOW"
+        for entry in mock_prompts[:sample_size]:
             behaviors.append({
-                "prompt": prompt,
-                "persona": "Skeptic",
-                "priority_score": round(score, 2),
-                "tier": tier,
-                "reasoning": "Mock data - AI generation failed"
+                "prompt": entry["prompt"],
+                "persona": entry["persona"],
+                "priority_score": entry["score"],
+                "tier": entry["tier"],
+                "reasoning": entry["reasoning"]
             })
         
         return behaviors
